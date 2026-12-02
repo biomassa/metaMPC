@@ -1,24 +1,42 @@
 # Changelog
 
-## 0.1.2 (2026-10-23)
-- Fixed: the installer stopped with `install.sh: line 30: syntax error: unexpected "("` and nothing was installed.
-  The ' in L'Cronx broke the installer script; it is now escaped (mpc-vst-plugins with the L'Cronx quoting fix), and the
-  release fails if any installer script doesn't parse.
+This file records all notable changes to metaMPC and metaMPC FX.
 
-## 0.1.1 (2026-10-23)
-- Renamed from Meta4msXXL to **Meta4MPCXXL** (and Meta4MPCXXL FX): no company name in the plugin's title. New plugin
-  IDs (M4Pi / M4Pf), so it installs as a new plugin. Your own patches now go in a folder named **Meta4MPCXXL**.
-- Not yet run on a Force: offline x86 tests and an ARM emulation run (TESTING.md). Released as a pre-release.
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## 0.1.0 (2026-10-22)
-First build: Meta4MPCXXL (instrument) and Meta4MPCXXL FX (effect) for the Akai Force / MPC OS (armv7).
-- 4ms MetaModule patch player (their firmware's own, 215 built-in modules), 24 factory patches.
-- Every parameter on Q-Link pages of eight: knob sets first, then every module; names and values from the modules.
-- MIDI from the track into the patch, the Force's tempo and transport as MIDI clock.
-- MIDI To Hub Ins (Keys / Pads) for patches played from gates and CV.
-- CV Out: patch outs 3-8 on the plugin's own MIDI port, for a Force CV track.
-- Wi-Fi Receive: VCV Rack's MetaModule hub sends patches straight to the Force.
-- Patches from a Meta4MPCXXL folder on internal storage, SD or USB; projects keep the patch and every changed knob.
-- Panel: black, Davies 1900H-style knobs (one colour per Q-Link), the name in Saira Stencil One, all text large and white.
-- mpc-vst-plugins wrapper with the Q-Link/automation UpdateDisplay fix (#486-#489).
-- Not yet run on a Force: offline x86 tests and an ARM emulation run (TESTING.md). Released as a pre-release.
+The history before 0.1.0 is the history of Meta4MPCXXL by L'Cronx. It is in the git history of this repository.
+
+## [Unreleased]
+
+## [0.1.0] - 2026-12-02
+
+First version of metaMPC, a modified version of Meta4MPCXXL 0.1.2 by L'Cronx.
+
+### Added
+
+- Build for the MPC Gen2 (aarch64): `build_sdk.sh`. It uses the MPC Plugin SDK VST2 interface (`mpc_vst2_abi.h`, `mpc_resources.h`).
+- `src/sdk_vst.cc`: the VST2 layer, a C++ port of the mpc-vst-plugins wrapper (`vst2_wrap.c`, MIT, sd88me).
+- PATCH page with 12 knob slots in 3 rows of 4, for the 4 Q-Links of the MPC One G2. Q-Link banks 1-3 turn the rows. The top Q-Link of bank 4 turns the page.
+- Knob set pages show each hub knob in its own slot and colour: A-F in slots 1-6, u-z in slots 7-12 (smaller knobs).
+- The patch library reads the Gen2 internal storage (`/storage`).
+- Each plugin folder has the licence texts of all third-party parts in `licenses/`.
+- Offline tests run the MPC Plugin SDK host simulator (`host_sim`) on the two plugins.
+
+### Changed
+
+- New name: metaMPC and metaMPC FX (was Meta4MPCXXL and Meta4MPCXXL FX). New vendor: blackdingus (was L'Cronx). New plugin IDs: `mtmd` and `mtfx` (were `M4Pi` and `M4Pf`). Projects saved with Meta4MPCXXL do not load metaMPC.
+- The patch folder on each drive is `metaMPC` (was `Meta4MPCXXL`).
+- The audio is 32-bit float from the patch to the MPC. It is not clipped (was 16-bit, clipped at 0 dBFS).
+- Rogan RB-67 style knobs without a skirt: a fluted body in the slot's colour, a spun-aluminium cap and a black line (were Davies 1900H style knobs).
+- The plugin name on the panel is in Titillium Web SemiBold (was Saira Stencil One).
+- Helper threads (CV Out, the MetaModule task runner) sleep when they have no work (they woke every millisecond). On the MPC One G2 this saves about 2.4 % of one CPU core per instance.
+- The copied skin tools of mpc-vst-plugins are in `third_party/mpc-vst-plugins/` (was a git submodule).
+
+### Fixed
+
+- FX: with host blocks other than 128 frames, the plugin reads each input sample before it writes the output sample at the same position. The wrapper wrote the output first, which changed the input when the host processes in place.
+
+### Removed
+
+- The Force and Gen1 (armv7) builds, the mpc-vst-plugins wrapper build, the release script and the release workflow. They are in the git history.

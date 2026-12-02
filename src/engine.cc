@@ -1,11 +1,11 @@
-// Meta4MPCXXL: plays 4ms MetaModule patches (VCV Rack patches exported with the MetaModule hub) as an MPC OS plugin.
+// metaMPC: plays 4ms MetaModule patches (VCV Rack patches exported with the MetaModule hub) as an MPC OS plugin.
 //
 // The patch player is 4ms's own (firmware/src/patch_play, vendored in third_party/metamodule), the code their
 // headless simulator runs. This file is the MPC side: the wrapper's engine contract (mpc-vst-plugins wrapper/engine.h),
 // one worker thread per instance for scanning and loading patches, MIDI from the track into the patch, the host's
 // tempo as MIDI clock, the Q-Link pages (pages.cc) and the CV port (cv_port.cc).
 //
-// Built twice: Meta4MPCXXL (instrument) and, with -DMETA4MPC_FX, Meta4MPCXXL FX (effect: the track's audio goes into the
+// Built twice: metaMPC (instrument) and, with -DMETAMPC_FX, metaMPC FX (effect: the track's audio goes into the
 // patch's In 1 / In 2).
 extern "C" {
 #include "engine.h"
@@ -46,15 +46,15 @@ extern "C" {
 
 using namespace MetaModule;
 
-namespace Meta4MPC
+namespace MetaMPC
 {
 
-#ifdef META4MPC_FX
+#ifdef METAMPC_FX
 constexpr bool IsFx = true;
-constexpr const char *PlugName = "Meta4MPCXXL FX";
+constexpr const char *PlugName = "metaMPC FX";
 #else
 constexpr bool IsFx = false;
-constexpr const char *PlugName = "Meta4MPCXXL";
+constexpr const char *PlugName = "metaMPC";
 #endif
 
 constexpr float SampleRate = 44100.f;
@@ -877,7 +877,7 @@ struct Inst {
 	// ------------------------------------------------ state
 
 	std::string get_state() {
-		std::string s = "M4XXL 1\n";
+		std::string s = "metaMPC 1\n";
 		char b[128];
 		std::snprintf(b, sizeof b, "level=%.3g\ncvm=%d\ncvc=%d\nwifi=%d\nmins=%d\npage=%u\n", level_db, cv.mode(),
 					  cv.channel(), wifi.enabled() ? 1 : 0, midi_ins, page);
@@ -916,7 +916,7 @@ struct Inst {
 	}
 
 	void set_state(const char *text) {
-		if (std::strncmp(text, "M4XXL 1", 7) != 0)
+		if (std::strncmp(text, "metaMPC 1", 9) != 0)
 			return;
 		Restore r;
 		r.active = true;
@@ -1013,11 +1013,11 @@ struct DenormalGuard {
 #endif
 };
 
-} // namespace Meta4MPC
+} // namespace MetaMPC
 
 // ---------------------------------------------------------------- the wrapper's engine contract
 
-using Meta4MPC::Inst;
+using MetaMPC::Inst;
 
 static void *e_create(const char *data_dir) {
 	return new Inst(data_dir);
@@ -1026,7 +1026,7 @@ static void e_destroy(void *p) {
 	delete static_cast<Inst *>(p);
 }
 static void e_midi(void *p, const uint8_t *msg, int len) {
-	Meta4MPC::DenormalGuard g;
+	MetaMPC::DenormalGuard g;
 	static_cast<Inst *>(p)->midi_in(msg, len);
 }
 static void e_set(void *p, const char *k, const char *v) {
@@ -1043,11 +1043,11 @@ static auto s16_out(int16_t *out) {
 	};
 }
 static void e_render(void *p, int16_t *out, int frames) {
-	Meta4MPC::DenormalGuard g;
+	MetaMPC::DenormalGuard g;
 	static_cast<Inst *>(p)->run([](int, float &l, float &r) { l = r = 0; }, s16_out(out), frames);
 }
 static void e_process(void *p, const int16_t *in, int16_t *out, int frames) {
-	Meta4MPC::DenormalGuard g;
+	MetaMPC::DenormalGuard g;
 	static_cast<Inst *>(p)->run(
 		[in](int i, float &l, float &r) {
 			l = in[2 * i] * (1.f / 32768.f);
@@ -1060,7 +1060,7 @@ static void e_process(void *p, const int16_t *in, int16_t *out, int frames) {
 // Float paths for the SDK build (src/sdk_vst.cc): planar float, no 16-bit step and no clipping. The scale is the int16
 // path's divided by 32768 (the old wrapper's int16 -> float step), so levels below full scale are unchanged.
 extern "C" void meta4_render_f(void *p, float *outl, float *outr, int frames) {
-	Meta4MPC::DenormalGuard g;
+	MetaMPC::DenormalGuard g;
 	static_cast<Inst *>(p)->run([](int, float &l, float &r) { l = r = 0; },
 								[outl, outr](int i, float l, float r) {
 									outl[i] = l * (32767.f / 32768.f);
@@ -1069,7 +1069,7 @@ extern "C" void meta4_render_f(void *p, float *outl, float *outr, int frames) {
 								frames);
 }
 extern "C" void meta4_process_f(void *p, const float *inl, const float *inr, float *outl, float *outr, int frames) {
-	Meta4MPC::DenormalGuard g;
+	MetaMPC::DenormalGuard g;
 	static_cast<Inst *>(p)->run(
 		[inl, inr](int i, float &l, float &r) {
 			l = inl[i];
@@ -1087,7 +1087,7 @@ static void e_song_pos(void *p, double ppq, double bpm, int playing, int frames)
 
 extern "C" const mpc_engine_t *mpc_engine(void) {
 	static const mpc_engine_t api = {e_create, e_destroy, e_midi, e_set, e_get, e_render,
-#ifdef META4MPC_FX
+#ifdef METAMPC_FX
 									 e_process,
 #else
 									 nullptr,

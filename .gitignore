@@ -2,3 +2,6 @@ build/
 fx/build/
 dist/
 *.part
+CLAUDE.md
+.claude/
+AGENTS.md

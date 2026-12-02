@@ -1,4 +1,4 @@
-// Meta4MPCXXL replacement for MetaModule's simulator/stubs/async_thread_control.cc (GPL-3.0, 4ms Company).
+// metaMPC replacement for MetaModule's simulator/stubs/async_thread_control.cc (GPL-3.0, 4ms Company).
 //
 // Same API (coreproc_plugin/async_thread_control.hh): modules get a background task that a worker thread runs
 // every millisecond (file streaming, loading samples). Changes from the 4ms stub, because inside MPC several
@@ -6,7 +6,7 @@
 //  - tasks live in fixed slots that never move, so the Task* a module holds stays valid (the stub erased from a
 //    vector, shifting the other tasks under their owners);
 //  - creating and destroying a task takes a lock, and destroying waits until the runner is not inside that task;
-//  - while no module has a task, the runner sleeps instead of waking every millisecond (Meta4MPCXXL CPU saving);
+//  - while no module has a task, the runner sleeps instead of waking every millisecond (metaMPC CPU saving);
 //  - the runner is reference counted: start/kill pair up per plugin instance, the thread ends with the last one
 //    (MPC may unload the .so after that, so no thread may outlive it).
 #include "coreproc_plugin/async_thread_control.hh"

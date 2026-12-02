@@ -4,7 +4,7 @@
 #include <cstring>
 #include <dlfcn.h>
 
-namespace Meta4MPC
+namespace MetaMPC
 {
 
 namespace
@@ -249,4 +249,4 @@ void CvPort::run() {
 	}
 }
 
-} // namespace Meta4MPC
+} // namespace MetaMPC

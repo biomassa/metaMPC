@@ -1,4 +1,4 @@
-// sdk_vst.cc: the VST2 layer of the SDK build of Meta4MPCXXL and Meta4MPCXXL FX (branch gen2-sdk).
+// sdk_vst.cc: the VST2 layer of the SDK build of metaMPC and metaMPC FX (branch gen2-sdk).
 //
 // It replaces mpc-vst-plugins' wrapper/vst2_wrap.c. It is a C++ port of that file (MIT licence,
 // Copyright (c) 2026 sd88me), on the MPC Plugin SDK's VST2 ABI header (framework/mpc_vst2_abi.h, MIT) and the
@@ -14,7 +14,7 @@
 // The parameter table comes from params.h, which mpc-vst-plugins' gen_vst.py writes from vst.json (it also writes
 // the skin). The engine (engine.cc) owns every value: the host's reads and writes go to the engine as text.
 //
-// SPDX-License-Identifier: GPL-3.0-or-later (this file, as part of Meta4MPCXXL; ported code: MIT, see above)
+// SPDX-License-Identifier: GPL-3.0-or-later (this file, as part of metaMPC; ported code: MIT, see above)
 
 #include <cctype>
 #include <cmath>

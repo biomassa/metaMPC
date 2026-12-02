@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
-"""Replace the skin's knob filmstrips with Meta4MPCXXL's knob: the Davies 1900H seen from above.
+"""Replace the skin's knob filmstrips with metaMPC's knob: a Rogan RB-67 style knob (no skirt) seen from above.
 
     python3 tools/knob_art.py "<skin dir>/Plugin Skins"
 
 gen_vst.py writes one filmstrip per knob radius (sh_knob_r<R>.png: 128 square frames of 2R+10 px, stacked down,
 minimum first). layout.conf gives every Q-Link slot its own radius, and this redraws each strip in that slot's colour:
-a round face with ten narrow notches cut into its edge (the 1900H's flutes as seen from above), a soft shadow below
-it, a white pointer line (with a thin dark edge so it shows on the light knobs too), and the 11-tick scale around it,
-on the panel's black. The pointer sweeps 300 degrees, the scale's range. Keep R <= 58 (a 59 strip is 16384 px tall,
-which MPC draws misaligned).
+a fluted plastic body (FLUTES shallow cuts in its edge), a spun-aluminium cap on top with a black indicator line, a
+soft shadow below it, and the 11-tick scale around it, on the panel's black. The line sweeps 300 degrees, the scale's
+range. Keep R <= 58 (a 59 strip is 16384 px tall, which MPC draws misaligned).
+
+Changed for metaMPC by Amos Troitski, 2026: the Rogan RB-67 style knob replaces L'Cronx's Davies 1900H knob.
 """
 import math
 import os
@@ -21,7 +22,9 @@ SS = 4                      # supersampling
 SWEEP = math.radians(300)   # -150 .. +150 degrees
 PANEL = (14, 14, 14)
 TICK = (138, 138, 138)
-NOTCHES = 10
+FLUTES = 24
+CAP = 0.72              # cap radius / body radius
+LINE = (17, 17, 17)     # the indicator line on the cap
 
 # radius in layout.conf -> (face colour, rim/notch shade, face radius px)
 KNOBS = {
@@ -51,18 +54,13 @@ KNOBS = {
 }
 
 
-def notched(cx, cy, r, rot):
-    """The face outline: a circle with NOTCHES narrow, steep-sided cuts (a super-Gaussian profile)."""
+def fluted(cx, cy, r, rot):
+    """The body outline: a circle with FLUTES shallow, rounded cuts."""
     pts = []
-    sp = 2 * math.pi / NOTCHES
-    w, dep = 0.075, 0.085 * r
-    for i in range(720):
-        t = i / 720 * 2 * math.pi
-        x = ((t - rot) % sp + sp) % sp
-        if x > sp / 2:
-            x -= sp
-        q = x / w
-        rr = r - dep * math.exp(-(q ** 6))
+    dep = 0.06 * r
+    for i in range(1440):
+        t = i / 1440 * 2 * math.pi
+        rr = r - dep * (0.5 - 0.5 * math.cos(FLUTES * (t - rot))) ** 4
         pts.append((cx + math.sin(t) * rr, cy - math.cos(t) * rr))
     return pts
 
@@ -82,25 +80,28 @@ def frame(size, face, rim, fr, value):
         r1 = min(r1, c - SS)
         d.line((c + math.sin(a) * r0, c - math.cos(a) * r0, c + math.sin(a) * r1, c - math.cos(a) * r1),
                fill=TICK, width=int((3 if j % 5 == 0 else 2) * SS))
-    # shadow: the face's outline, offset down-right, blurred
+    # shadow: a disc, offset down-right, blurred
     sh = Image.new("L", (S, S), 0)
-    ImageDraw.Draw(sh).polygon(notched(c + 3 * SS, c + 4 * SS, r, ang + math.pi / NOTCHES), fill=150)
+    ImageDraw.Draw(sh).ellipse((c - r + 3 * SS, c - r + 4 * SS, c + r + 3 * SS, c + r + 4 * SS), fill=150)
     sh = sh.filter(ImageFilter.GaussianBlur(2.5 * SS))
     im = Image.composite(Image.new("RGB", (S, S), (0, 0, 0)), im, sh)
     d = ImageDraw.Draw(im)
-    # face, with a darker rim
-    d.polygon(notched(c, c, r, ang + math.pi / NOTCHES), fill=rim)
-    d.polygon(notched(c, c, r - 2.5 * SS, ang + math.pi / NOTCHES), fill=face)
-    # pointer: dark edge, then white
+    # fluted body, with a darker edge; the flutes turn with the knob
+    d.polygon(fluted(c, c, r, ang), fill=rim)
+    d.polygon(fluted(c, c, r - 1.5 * SS, ang), fill=face)
+    # spun-aluminium cap: fine concentric rings, lighter towards the edge
+    cr = r * CAP
+    i = cr
+    while i > 0:
+        t = i / cr
+        g = int(175 + 45 * t + 10 * math.sin(i * 0.9 / SS * 4))
+        d.ellipse((c - i, c - i, c + i, c + i), fill=(g, g, min(255, g + 4)))
+        i -= SS
+    d.ellipse((c - cr, c - cr, c + cr, c + cr), outline=(110, 110, 115), width=SS)
+    # indicator line on the cap
     s, k = math.sin(ang), -math.cos(ang)
-    x0, y0 = c + s * 4 * SS, c + k * 4 * SS
-    x1, y1 = c + s * (r - 5 * SS), c + k * (r - 5 * SS)
-    d.line((x0, y0, x1, y1), fill=(17, 17, 17), width=int(9 * SS))
-    for (px, py) in ((x0, y0), (x1, y1)):
-        d.ellipse((px - 4.5 * SS, py - 4.5 * SS, px + 4.5 * SS, py + 4.5 * SS), fill=(17, 17, 17))
-    d.line((x0, y0, x1, y1), fill=(255, 255, 255), width=int(6 * SS))
-    for (px, py) in ((x0, y0), (x1, y1)):
-        d.ellipse((px - 3 * SS, py - 3 * SS, px + 3 * SS, py + 3 * SS), fill=(255, 255, 255))
+    w = max(2.0, fr * 0.12) * SS
+    d.line((c + s * cr * 0.15, c + k * cr * 0.15, c + s * (cr - 2 * SS), c + k * (cr - 2 * SS)), fill=LINE, width=int(w))
     return im.resize((size, size), Image.LANCZOS)
 
 

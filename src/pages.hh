@@ -1,8 +1,8 @@
-// Meta4MPCXXL: the Q-Link pages of a loaded patch.
+// metaMPC: the Q-Link pages of a loaded patch.
 //
 // A MetaModule patch keeps every parameter of every module (static_knobs) and, on top, its knob sets: the hub's
 // physical knobs mapped to one or more module parameters each. The plugin shows both as pages of 8, the eight
-// Q-Links of the Force's first knob bank (SlotsPerPage 8). The Gen2 build (META4MPC_SLOTS=12) shows 12 slots: a knob
+// Q-Links of the Force's first knob bank (SlotsPerPage 8). The Gen2 build (METAMPC_SLOTS=12) shows 12 slots: a knob
 // set is one page with each hub knob in its own slot (A-F = slots 1-6, u-z = slots 7-12; unmapped knobs stay empty):
 //   1. each knob set, one item per hub knob (all of that knob's maps move together, as on the module),
 //   2. each module in patch order, every parameter it has, in the module's own element order.
@@ -17,13 +17,13 @@ namespace MetaModule
 class PatchPlayer;
 }
 
-namespace Meta4MPC
+namespace MetaMPC
 {
 
-#ifndef META4MPC_SLOTS
-#define META4MPC_SLOTS 8
+#ifndef METAMPC_SLOTS
+#define METAMPC_SLOTS 8
 #endif
-constexpr unsigned SlotsPerPage = META4MPC_SLOTS;
+constexpr unsigned SlotsPerPage = METAMPC_SLOTS;
 constexpr unsigned HubKnobs = 12; // A-F, u-z
 
 struct Item {
@@ -60,4 +60,4 @@ struct Pages {
 
 std::string module_title(MetaModule::PatchData const &pd, unsigned module_id);
 
-} // namespace Meta4MPC
+} // namespace MetaMPC

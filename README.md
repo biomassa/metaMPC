@@ -1,70 +1,113 @@
-# Meta4MPCXXL
+# metaMPC
 
-**Meta4MPCXXL** and **Meta4MPCXXL FX** play 4ms MetaModule patches on the Akai Force (MPC OS VST2, armv7).
+**metaMPC** and **metaMPC FX** play 4ms MetaModule patches on Akai MPC Gen2 hardware.
 
-The 4ms MetaModule brings VCV Rack patches to a standalone Eurorack module; Meta4MPCXXL brings them to the Force. You
-build a patch in VCV Rack around the MetaModule hub, export it (or send it over Wi-Fi), and play it on a Force track
-with every parameter of every module on the Q-Links.
+> This software was developed with the assistance of a LLM.
+>
+> **The plugin is in a VERY EARLY DEVELOPMENT STAGE.** Expect bugs, missing features and changes that break saved projects. A plugin bug can freeze the MPC: save your work often.
 
-The patch player is 4ms's own code (their open-source firmware's patch player, the code their headless simulator
-runs), so a patch plays the way it does on the MetaModule. 215 modules are built in: 4ms, Befaco, Mutable Instruments
-(AudibleInstruments), HetrickCV, Nonlinear Circuits, Valley, eightfold and VCV's core modules.
+## Made for the MPC Gen2
 
-- **Meta4MPCXXL** is an instrument: pads, keyboard, the track's sequence and MIDI go into the patch.
-- **Meta4MPCXXL FX** is an effect: the track's audio goes into the hub's In 1 / In 2, and MIDI still reaches the patch.
+- metaMPC is for the Akai MPC **Gen2** standalone devices. These devices have a 64-bit ARM CPU (aarch64).
+- It is tested on the **MPC One G2** with MPC OS 3.10.1. It is not tested on the other Gen2 devices (MPC Live III, MPC XL, MPC Key 37 G2).
+- It is built with the official [MPC Plugin SDK](https://github.com/inmusic-software/mpc-plugin-builder-sdk) VST2 interface.
+- It does not run on the Akai Force or on Gen1 MPCs (32-bit ARM). For those, use [Meta4MPCXXL](https://github.com/sunskiefer/Meta4MPCXXL) by L'Cronx.
+- It does not run in MPC 3 Desktop.
 
-Vendor: L'Cronx. Licence: GPL-3.0 (the 4ms code it is built on is GPL-3.0).
+## Credits
+
+metaMPC is a modified version of **Meta4MPCXXL** by **L'Cronx** ([github.com/sunskiefer/Meta4MPCXXL](https://github.com/sunskiefer/Meta4MPCXXL), GPL-3.0). L'Cronx made the plugin: the engine around the patch player, the Q-Link pages, the patch library, Wi-Fi Receive, CV Out, MIDI to the hub inputs, the skin layout, the build tools and the factory patch set. The git history of this repository keeps L'Cronx's commits.
+
+The sound comes from the work of these people and companies:
+
+- **4ms Company**: the MetaModule firmware's patch player, the 4ms core modules, the patch file reader and the VCV Rack interface layer ([github.com/4ms/metamodule](https://github.com/4ms/metamodule), GPL-3.0). Also the FlatBuffers schema of the VCV hub's Wi-Fi upload ([github.com/4ms/4ms-vcv](https://github.com/4ms/4ms-vcv), GPL-3.0). Details: `third_party/metamodule/VENDORED.md`.
+- **The module makers** whose modules are built in, through 4ms's ports: Befaco, Mutable Instruments (AudibleInstruments), HetrickCV, Nonlinear Circuits, Valley, eightfold and VCV (core modules). Each has its licence file in `third_party/metamodule/firmware/vcv_ports/`.
+- **sd88me**: [mpc-vst-plugins](https://github.com/sd88me/mpc-vst-plugins) (MIT). Its skin generator (`gen_vst.py`, `shadow_skin.py` and the force-shadow renderer) makes the screen skin. `src/sdk_vst.cc` is a C++ port of its VST2 wrapper (`vst2_wrap.c`). The copied files are in `third_party/mpc-vst-plugins/`, with their licence.
+- **inMusic Brands**: the MPC Plugin SDK headers `mpc_vst2_abi.h` and `mpc_resources.h` (MIT).
+- **Google**: FlatBuffers headers (Apache-2.0).
+- **Fonts**: Titillium Web and Saira Stencil One (SIL OFL 1.1, `art/fonts`).
+- The other libraries in `third_party/metamodule` (for example CMSIS-DSP, gcem, rapidyaml, ThorVG): each has its licence file next to its source.
+
+Each plugin folder has the licence texts of all these parts in `licenses/`.
+
+metaMPC is not affiliated with or endorsed by 4ms Company, L'Cronx or inMusic (Akai Professional). The name "MetaModule" only tells which patch format the plugin plays.
+
+### Changes from Meta4MPCXXL
+
+- Built for the MPC Gen2 (aarch64) with the MPC Plugin SDK VST2 interface. The mpc-vst-plugins wrapper is not in the binary. The Force and Gen1 builds are removed.
+- The audio is 32-bit float from the patch to the MPC. Meta4MPCXXL converted it to 16-bit and clipped it at 0 dBFS.
+- The PATCH page has 12 knob slots for the 4 Q-Links of the MPC One G2.
+- Helper threads sleep when they have no work. Meta4MPCXXL woke them every millisecond.
+- FX: with host blocks other than 128 frames, the plugin reads each input sample before it writes the output sample at the same position.
+- New name, vendor (blackdingus) and plugin IDs (`mtmd`, `mtfx`). Projects saved with Meta4MPCXXL do not load metaMPC.
+- Rogan RB-67 style knobs (no skirt) replace the Davies 1900H style knobs.
+
+All changes are in `CHANGELOG.md` and in the git history.
+
+## What it does
+
+The 4ms MetaModule plays VCV Rack patches on a Eurorack module. metaMPC plays the same patches on an MPC track. You make a patch in VCV Rack around the MetaModule hub, export it or send it over Wi-Fi, and play it on the MPC. Every parameter of every module is on the Q-Links.
+
+The patch player is 4ms's own code: the code of their firmware and of their headless simulator. A patch plays as it does on the MetaModule. 215 modules are built in.
+
+- **metaMPC** is an instrument. The pads, the keyboard, the track's sequence and MIDI go into the patch.
+- **metaMPC FX** is an effect. The track's audio goes into the hub's In 1 and In 2. Effects get no MIDI on the MPC (see `knownIssues.md`).
+
+## Install
+
+1. On the MPC, open Preferences > Enhancements (Beta). Enable **Enable Enhancements** and **External Plugin Support**. You need MPC OS 3.10.1 or later.
+2. Copy the folders `blackdingus - VST - metaMPC` and `blackdingus - VST - metaMPC FX` into the `VST2 Plugins` folder of the MPC's internal storage. The SD card cannot load plugins.
+3. Restart the MPC.
 
 ## Pages and Q-Links
 
-Every parameter is reachable, in pages of eight on the Force's first Q-Link bank:
+The PATCH page has 12 knob slots in 3 rows of 4. On the MPC One G2:
 
-1. the patch's **knob sets** first (the knobs you mapped on the hub, with the names you gave them; one knob can move
-   several parameters, as on the module),
-2. then **every module** in the patch, every parameter it has, in the module's own order ("BRAIDS 1/2", ...).
+- Q-Link bank 1 turns row 1, bank 2 turns row 2, bank 3 turns row 3.
+- The top Q-Link of bank 4 turns the page. The tabs and the arrows next to the page number also turn the page.
 
-Knob names and values come from the module itself ("62.0Hz", "Saw", "35%"). Q-Link 9 turns the page; the tabs and
-the arrows next to the page number do too. Each Q-Link slot has its own knob colour, so knob 3 is always yellow.
+The pages are in this order:
 
-## Getting patches onto the Force
+1. The patch's **knob sets**: the knobs that you mapped on the hub, with the names that you gave them. Each hub knob has its own slot and colour: A-F in slots 1-6, u-z in slots 7-12 (smaller knobs). One knob can move several parameters, as on the module.
+2. **Every module** in the patch, with every parameter that it has, in the module's own order.
 
-The plugin lists the factory patches it ships with, plus every `.yml` patch in a folder named **Meta4MPCXXL** at the
-top of the Force's internal storage, an SD card or a USB drive (subfolders are fine). Three ways to get them there:
+The knob names and values come from the module ("62.0Hz", "Saw", "35%").
 
-1. **Wi-Fi from VCV Rack.** On the SETUP page switch **Wi-Fi Receive** on; it shows an address like
-   `http://192.168.1.40:8045`. Type that into the MetaModule hub's Wi-Fi address in VCV Rack and press the hub's
-   Wi-Fi send button: the patch is saved into the Meta4MPCXXL folder (internal storage, or the card if the hub is set
-   to Card/USB) and loads at once. Off by default; it only accepts patch uploads, up to 1 MB.
-2. **USB from a computer**: copy the files into the Meta4MPCXXL folder, then press **RESCAN** on the SETUP page.
-3. **SD card / USB stick** with a Meta4MPCXXL folder on it, then RESCAN.
+A project keeps the patch name and every parameter that you changed. It finds the patch again when you add more patches.
 
-A project remembers its patch by name and every parameter you changed, and finds it again even when more patches
-have been added.
+## Patches
+
+The plugin lists its factory patches and every `.yml` patch in a folder named **metaMPC** at the top of the internal storage, an SD card or a USB drive. Subfolders are permitted. You can put patches there in three ways:
+
+1. **Wi-Fi from VCV Rack.** On the SETUP page, set **Wi-Fi Receive** to On. The page shows an address, for example `http://192.168.1.40:8045`. Type this address into the Wi-Fi address of the MetaModule hub in VCV Rack. Push the hub's Wi-Fi send button. The plugin saves the patch into the metaMPC folder (internal storage, or the card if the hub is set to Card or USB) and loads it. Wi-Fi Receive is Off by default. It accepts only patch uploads, up to 1 MB.
+2. **USB from a computer.** Copy the files into the metaMPC folder. Then push **RESCAN** on the SETUP page.
+3. **SD card or USB drive** with a metaMPC folder on it. Then push RESCAN.
 
 ## MIDI, clock and CV
 
-- **MIDI from the track** reaches the hub's MIDI sources exactly as on the MetaModule: notes, gates, velocity,
-  aftertouch, pitch bend, CCs, and the patch's MIDI maps. The Force's tempo and play/stop arrive as MIDI clock,
-  start and stop, so clocked patches follow the Force.
-- **MIDI to hub inputs** (SETUP page), for patches made to be played from CV and gates:
-  - *Keys* (default): Gate In 1 = gate while a note is held, Gate In 2 = a trigger on every note, In 3 = pitch
-    (1 V/oct, 0 V = C4), In 4 = velocity.
-  - *Pads*: notes 36-43 (the first pad row) gate Gate In 1, Gate In 2, In 3, In 4, In 5, In 6, In 1, In 2
-    (the last two on the instrument only).
-- **CV out** (SETUP page): the patch's Out 3-8 go out on a MIDI port the plugin opens, named "Meta4MPCXXL"
-  ("CV Out"). *Notes + CC*: Out 3 pitch + Out 4 gate as notes, Out 5-8 as CC 16-19. *CC only*: Out 3-8 as CC 16-21.
-  In MPC's MIDI preferences enable the port, then point a CV track at it to drive the Force's CV/Gate jacks.
-- Out 1 / Out 2 are the plugin's stereo audio (a patch using only one of them plays it on both sides).
+- **MIDI from the track** (instrument only) goes to the hub's MIDI sources as on the MetaModule: notes, gates, velocity, aftertouch, pitch bend, CCs and the patch's MIDI maps. The MPC's tempo and play/stop go to the patch as MIDI clock, start and stop.
+- **MIDI To Hub Ins** (SETUP page), for patches that you play with CV and gates:
+  - *Keys* (default): Gate In 1 is a gate while you hold a note. Gate In 2 is a trigger on each note. In 3 is the pitch (1 V/oct, 0 V = C4). In 4 is the velocity.
+  - *Pads*: notes 36-43 (the first pad row) gate Gate In 1, Gate In 2, In 3, In 4, In 5, In 6, In 1 and In 2 (the last two on the instrument only).
+- **CV Out** (SETUP page): the patch's Out 3-8 go out on a MIDI port of the plugin, named "metaMPC" ("CV Out").
+  - *Notes + CC*: Out 3 is the pitch and Out 4 the gate, as notes. Out 5-8 are CC 16-19.
+  - *CC only*: Out 3-8 are CC 16-21.
+  - Enable the port in the MPC's MIDI preferences. Then set a CV track to this port to drive the CV/Gate jacks.
+- Out 1 and Out 2 are the plugin's stereo audio. A patch that uses only one of them plays it on the two sides.
 
-## Building
+## Build and test
 
-`./build.sh` builds both plugins for the Force (Zig cross-compiler, no Docker) into `build/package/`.
-`test/run_tests.sh` runs the offline tests on x86: every factory patch loaded, played and every knob of every page
-moved, a state round trip, a Wi-Fi upload as the hub sends it, and the mpc-vst-plugins wrapper's host test on both
-plugins. See `TESTING.md`.
+You need Python 3 with Pillow, a host C/C++ compiler, Zig and a checkout of the [MPC Plugin SDK](https://github.com/inmusic-software/mpc-plugin-builder-sdk).
 
-Built on [mpc-vst-plugins](https://github.com/sd88me/mpc-vst-plugins) (submodule, with the Q-Link/automation
-UpdateDisplay fix #486-#489). 4ms code: see `third_party/metamodule/VENDORED.md`. Fonts: Saira Stencil One (the name
-on the panel) and Titillium Web, SIL OFL 1.1 (`art/fonts`).
+- `./build_sdk.sh` builds the two plugin folders for the MPC into `build/package-sdk/`, and native test builds into `build/sdk-native/`. Set `SDK=<path>` if the SDK is not at `../..`.
+- `test/run_tests.sh` runs the offline tests: every factory patch is loaded and played, every knob of every page is moved, a state round trip, a Wi-Fi upload as the hub sends it, and the SDK's host simulator on the two plugins.
 
-Not affiliated with or endorsed by 4ms Company; "MetaModule" is used only to say which patch format this plays.
+Results: `TESTING.md`. Known problems: `knownIssues.md`.
+
+## Licence
+
+GPL-3.0. See `LICENSE`.
+
+- Meta4MPCXXL: Copyright (C) 2026 L'Cronx.
+- Changes for metaMPC: Copyright (C) 2026 Amos Troitski.
+- The parts in `third_party/` keep their own copyright and licence.

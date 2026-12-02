@@ -6,7 +6,7 @@
 #include <cstdlib>
 #include <sys/stat.h>
 
-namespace Meta4MPC
+namespace MetaMPC
 {
 
 namespace
@@ -74,7 +74,7 @@ std::vector<PatchEntry> scan_library(std::string const &factory_dir) {
 		walk(factory_dir, "", 1, true, out);
 
 	for (auto &drv : drives()) {
-		std::string root = drv.path + "/Meta4MPCXXL";
+		std::string root = drv.path + "/metaMPC";
 		struct stat st;
 		if (stat(root.c_str(), &st) == 0 && S_ISDIR(st.st_mode))
 			walk(root, "", 1, false, out);
@@ -93,12 +93,12 @@ int find_entry(std::vector<PatchEntry> const &lib, std::string const &rel, std::
 }
 
 std::string media_root() {
-	const char *e = std::getenv("META4MPCXXL_MEDIA_ROOT");
+	const char *e = std::getenv("METAMPC_MEDIA_ROOT");
 	return e && *e ? e : "/media";
 }
 
 std::string internal_root() {
-	const char *e = std::getenv("META4MPCXXL_INTERNAL_ROOT");
+	const char *e = std::getenv("METAMPC_INTERNAL_ROOT");
 	return e && *e ? e : "/storage";
 }
 
@@ -142,4 +142,4 @@ std::string read_file(std::string const &path) {
 	return s;
 }
 
-} // namespace Meta4MPC
+} // namespace MetaMPC

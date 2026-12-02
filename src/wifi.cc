@@ -19,7 +19,7 @@
 #include <unistd.h>
 #include <vector>
 
-namespace Meta4MPC
+namespace MetaMPC
 {
 
 namespace
@@ -255,7 +255,7 @@ void WifiReceiver::serve(int fd) {
 	std::string lh = lower(head);
 
 	if (first.rfind("GET ", 0) == 0) {
-		static const char page[] = "Meta4MPCXXL: send patches from the MetaModule hub in VCV Rack to this address.\n";
+		static const char page[] = "metaMPC: send patches from the MetaModule hub in VCV Rack to this address.\n";
 		respond(fd, 200, "OK", "text/plain", page, sizeof page - 1);
 		return;
 	}
@@ -293,7 +293,7 @@ void WifiReceiver::serve(int fd) {
 				err = "Empty patch";
 		}
 	}
-	auto r = saved.empty() ? result_message(false, err) : result_message(true, "Loaded on Meta4MPCXXL");
+	auto r = saved.empty() ? result_message(false, err) : result_message(true, "Loaded on metaMPC");
 	respond(fd, 200, "OK", "application/octet-stream", r.data(), r.size());
 	{
 		std::lock_guard<std::mutex> g{mx_};
@@ -322,10 +322,10 @@ std::string WifiReceiver::save(
 		err = "No drive to save to";
 		return "";
 	}
-	std::string dir = drive + "/Meta4MPCXXL";
+	std::string dir = drive + "/metaMPC";
 	mkdir(dir.c_str(), 0775);
 	if (!is_dir(dir)) {
-		err = "Cannot create folder Meta4MPCXXL";
+		err = "Cannot create folder metaMPC";
 		return "";
 	}
 	std::string path = dir + "/" + clean_name(filename);
@@ -345,4 +345,4 @@ std::string WifiReceiver::save(
 	return path;
 }
 
-} // namespace Meta4MPC
+} // namespace MetaMPC

@@ -34,9 +34,9 @@ TEXTS = {
         (640, 136, "mm", 34, DIM, "CV OUT"),
         (250, 360, "mm", 34, DIM, "WI-FI RECEIVE"),
         (640, 252, "mm", 34, DIM, "MIDI TO HUB INS"),
-        (560, 536, "lm", 29, DIM, "Patches: a Meta4MPCXXL folder on internal"),
+        (560, 536, "lm", 29, DIM, "Patches: a metaMPC folder on internal"),
         (560, 572, "lm", 29, DIM, "storage, an SD card or USB, then RESCAN."),
-        (560, 608, "lm", 29, DIM, "CV Out: patch outs 3-8 on the Meta4MPCXXL port."),
+        (560, 608, "lm", 29, DIM, "CV Out: patch outs 3-8 on the metaMPC port."),
     ],
 }
 
@@ -93,7 +93,7 @@ def caption(path, text, fill, ink):
 def main():
     skin, name = sys.argv[1], sys.argv[2]
     sans_name = "--name-font" in sys.argv and sys.argv[sys.argv.index("--name-font") + 1] == "sans"
-    params = {p["key"]: p for p in json.load(open(os.path.join(ROOT, "params.json")))["params"]}
+    params = {p["key"]: p for p in json.load(open(os.path.join(ROOT, "params.gen2.json")))["params"]}
     files = sorted(os.listdir(skin))
 
     pages = [f for f in files if re.fullmatch(r"sh_bg_\d+\.png", f)]

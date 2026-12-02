@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Build the SDK versions of Meta4MPCXXL and Meta4MPCXXL FX: no mpc-vst-plugins wrapper in the binary.
+# Build metaMPC and metaMPC FX for the MPC Gen2 (aarch64) with the MPC Plugin SDK's VST2 ABI.
 #   ./build_sdk.sh            Gen2 (aarch64) plugin folders + native test builds
 #   ./build_sdk.sh native     native test build only (for the SDK's host_sim and the offline tests)
 # The VST2 layer is src/sdk_vst.cc, on the MPC Plugin SDK's framework/mpc_vst2_abi.h and mpc_resources.h
-# (SDK=<path to the SDK checkout>, default ../..). The skin still comes from mpc-vst-plugins' gen_vst.py at build time
-# (it also writes params.h), then tools/knob_art.py and tools/post_skin.py, as in build.sh aarch64.
+# (SDK=<path to the SDK checkout>, default ../..). The skin comes from mpc-vst-plugins' gen_vst.py (copied into
+# third_party/mpc-vst-plugins; it also writes params.h), then tools/knob_art.py and tools/post_skin.py.
 # Output:
-#   build/package-sdk/L'Cronx - VST - Meta4MPCXXL[ FX]/   same layout as build.sh aarch64 (the .so at the root)
-#   build/sdk-native/L'Cronx - VST - Meta4MPCXXL[ FX]/    plugin.json, patches/ and the native library, for host_sim
+#   build/package-sdk/blackdingus - VST - metaMPC[ FX]/   the plugin folders for the MPC (the .so at the root)
+#   build/sdk-native/blackdingus - VST - metaMPC[ FX]/    plugin.json, patches/ and the native library, for host_sim
 # Needs: python3 + Pillow, a host C/C++ compiler, and Zig (ZIG="python3 -m ziglang" or the SDK's .sdk-tools zigenv).
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -16,7 +16,7 @@ SDK="${SDK:-$PWD/../..}"
 ZIG="${ZIG:-python3 -m ziglang}"
 WHAT="${1:-all}"
 # one line per plugin: name, gen_vst.py dir (params.h + skin), engine variant, uid, kind, inputs, library base name
-PLUGINS=("Meta4MPCXXL:gen2:inst:M4Pi:instrument:0:meta4mpcxxl" "Meta4MPCXXL FX:fx/gen2:fx:M4Pf:effect:2:meta4mpcxxl_fx")
+PLUGINS=("metaMPC:gen2:inst:mtmd:instrument:0:metampc" "metaMPC FX:fx/gen2:fx:mtfx:effect:2:metampc_fx")
 CXXFLAGS_COMMON=(-std=c++17 -O2 -fPIC -fvisibility=hidden -w -I"$SDK/framework" -I"$MPC_VST/wrapper")
 [ -f "$SDK/framework/mpc_vst2_abi.h" ] || { echo "build_sdk.sh: no SDK at $SDK (set SDK=)" >&2; exit 2; }
 
@@ -28,23 +28,28 @@ for p in "${PLUGINS[@]}"; do
   IFS=: read -r name gdir _ _ _ _ _ <<<"$p"
   rm -rf "$gdir/build/skin"
   SHADOW_ART="$PWD/build/hosttools/shadow_art" python3 "$MPC_VST/tools/gen_vst.py" "$gdir/vst.json"
-  python3 tools/knob_art.py "$gdir/build/skin/L'Cronx - VST - $name/Plugin Skins"
-  python3 tools/post_skin.py "$gdir/build/skin/L'Cronx - VST - $name/Plugin Skins" "$name" --name-font sans
+  python3 tools/knob_art.py "$gdir/build/skin/blackdingus - VST - $name/Plugin Skins"
+  python3 tools/post_skin.py "$gdir/build/skin/blackdingus - VST - $name/Plugin Skins" "$name" --name-font sans
 done
 
 package() {   # package <dir> <library file> <library name in plugin.json>  (uses name gdir uid kind ins)
-  local PKG="$1/L'Cronx - VST - $name"
+  local PKG="$1/blackdingus - VST - $name"
   rm -rf "$PKG"
   mkdir -p "$PKG/patches" "$PKG/licenses"
-  cp -r "$gdir/build/skin/L'Cronx - VST - $name/." "$PKG/"
+  cp -r "$gdir/build/skin/blackdingus - VST - $name/." "$PKG/"
   cp "$2" "$PKG/$3"
   cp patches/*.yml "$PKG/patches/"
   cp LICENSE "$PKG/licenses/GPL-3.0.txt"
   cp art/fonts/OFL-*.txt "$PKG/licenses/"
+  # the licence of every third-party part, at its path under third_party/, and the SDK's
+  find third_party -type f \( -iname 'LICENSE*' -o -iname 'COPYING*' \) | while read -r f; do
+    mkdir -p "$PKG/licenses/$(dirname "$f")"; cp "$f" "$PKG/licenses/$f"
+  done
+  mkdir -p "$PKG/licenses/mpc-plugin-builder-sdk"; cp "$SDK/LICENSE" "$PKG/licenses/mpc-plugin-builder-sdk/LICENSE"
   cat > "$PKG/plugin.json" <<EOF
 {
   "name": "$name",
-  "manufacturer": "L'Cronx",
+  "manufacturer": "blackdingus",
   "version": "$(tr -d ' \n' < RELEASE)",
   "format": "vst2",
   "kind": "$kind",
@@ -59,7 +64,7 @@ EOF
 }
 
 # 2. native: engine objects for the host (12 knob slots, as on Gen2), the VST2 layer, one library
-ENGINE_DEFINES="-DMETA4MPC_SLOTS=12" python3 tools/build_engine.py host
+ENGINE_DEFINES="-DMETAMPC_SLOTS=12" python3 tools/build_engine.py host
 case "$(uname -s)" in Darwin) EXT=dylib; SHARED=(-dynamiclib) ;; *) EXT=so; SHARED=(-shared) ;; esac
 rm -rf build/sdk-native
 for p in "${PLUGINS[@]}"; do

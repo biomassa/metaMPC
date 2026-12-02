@@ -11,7 +11,7 @@
 
 using namespace MetaModule;
 
-namespace Meta4MPC
+namespace MetaMPC
 {
 
 namespace
@@ -281,4 +281,4 @@ std::string Pages::value_text(Item const &it, PatchPlayer &player) {
 	return s;
 }
 
-} // namespace Meta4MPC
+} // namespace MetaMPC
