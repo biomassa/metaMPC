@@ -1,9 +1,11 @@
-// sdk_vst.cc: the VST2 layer of the SDK build of Meta4MPCXXL (branch gen2-sdk).
+// sdk_vst.cc: the VST2 layer of the SDK build of Meta4MPCXXL and Meta4MPCXXL FX (branch gen2-sdk).
 //
 // It replaces mpc-vst-plugins' wrapper/vst2_wrap.c. It is a C++ port of that file (MIT licence,
 // Copyright (c) 2026 sd88me), on the MPC Plugin SDK's VST2 ABI header (framework/mpc_vst2_abi.h, MIT) and the
 // SDK's plugin-folder finder (framework/mpc_resources.h, MIT). Differences from the wrapper:
-//   - Audio is float from the engine to the host (meta4_render_f in engine.cc). No 16-bit step, no clipping.
+//   - Audio is float both ways (meta4_render_f / meta4_process_f in engine.cc). No 16-bit step, no clipping.
+//   - FX: the collecting path (host blocks other than 128 frames) reads each input sample before it writes the
+//     output sample at the same position (in place); the wrapper wrote first.
 //   - Only the features this plugin uses are ported: no popups, MIDI CC/NRPN control, programs, display_rev,
 //     transport key, lfo_bpm or sample-accurate MIDI (all off in vst.json / params.h).
 // Everything else (parameter semantics, polling, throttles, the parameter-0 deferral, the chunk) works as in the
@@ -32,9 +34,6 @@ extern "C" {
 #include "engine.h"
 }
 
-#ifdef META4MPC_FX
-#error "sdk_vst.cc: the FX plugin is not ported yet (instrument first)"
-#endif
 #if !HAS_SONG_POS
 #error "sdk_vst.cc expects HAS_SONG_POS (vst.json defines)"
 #endif
@@ -43,6 +42,7 @@ extern "C" {
 #endif
 
 extern "C" void meta4_render_f(void *inst, float *outl, float *outr, int frames);
+extern "C" void meta4_process_f(void *inst, const float *inl, const float *inr, float *outl, float *outr, int frames);
 
 namespace {
 
@@ -54,6 +54,10 @@ struct Wrap {
 	void *dsp;
 	float blockl[DspBlock], blockr[DspBlock];
 	int pos;                           // read position in the block; DspBlock = empty
+#ifdef PLUG_EFFECT
+	float inl[DspBlock], inr[DspBlock]; // effect: the host audio being collected for the engine
+	int inpos;
+#endif
 	volatile int holdFrames[NPARAMS];  // momentary params: frames left before reporting back to 0
 	volatile char changed[NPARAMS];    // params the plugin changed itself (step_of on an option), to report
 	float last_pos[NPARAMS];           // stepped params: the last position the host asked for (-1 = none yet)
@@ -99,6 +103,13 @@ void eng_render(Wrap *w) {
 	meta4_render_f(w->dsp, w->blockl, w->blockr, DspBlock);
 	pthread_mutex_unlock(&w->lock);
 }
+#ifdef PLUG_EFFECT
+void eng_process(Wrap *w) {
+	pthread_mutex_lock(&w->lock);
+	meta4_process_f(w->dsp, w->inl, w->inr, w->blockl, w->blockr, DspBlock);
+	pthread_mutex_unlock(&w->lock);
+}
+#endif
 void eng_song_pos(Wrap *w, double ppq, double bpm, int playing, int frames) {
 	pthread_mutex_lock(&w->lock);
 	g_api->song_pos(w->dsp, ppq, bpm, playing, frames);
@@ -381,6 +392,67 @@ void housekeeping(Wrap *w, VstInt32 n) {
 	}
 }
 
+#ifdef PLUG_EFFECT
+// An effect: whole 128-frame host blocks go straight through the engine (MPC's period is 128, so no added latency);
+// any other block size is collected and processed one block late. In place (the MPC passes the same buffers as
+// inputs and outputs): every input sample is read before the output sample at the same position is written. (The
+// wrapper's collecting path wrote first; fixed here.) A missing input (a scanner's probe) is silence.
+void run_block(AEffect *e, float **in, float **out, VstInt32 n, bool accumulate) {
+	Wrap *w = self(e);
+	flush_pend0(w);
+	housekeeping(w, n);
+	const bool have_in = in && in[0] && in[1];
+	VstInt32 i = 0;
+	while (i < n) {
+		if (w->inpos == 0 && w->pos >= DspBlock && n - i >= DspBlock) {
+			for (int j = 0; j < DspBlock; j++) {
+				w->inl[j] = have_in ? in[0][i + j] : 0.f;
+				w->inr[j] = have_in ? in[1][i + j] : 0.f;
+			}
+			eng_process(w);
+			for (int j = 0; j < DspBlock; j++) {
+				if (accumulate) {
+					out[0][i + j] += w->blockl[j];
+					out[1][i + j] += w->blockr[j];
+				} else {
+					out[0][i + j] = w->blockl[j];
+					out[1][i + j] = w->blockr[j];
+				}
+			}
+			i += DspBlock;
+			continue;
+		}
+		w->inl[w->inpos] = have_in ? in[0][i] : 0.f;
+		w->inr[w->inpos] = have_in ? in[1][i] : 0.f;
+		float l = 0, r = 0;
+		if (w->pos < DspBlock) {
+			l = w->blockl[w->pos];
+			r = w->blockr[w->pos];
+			w->pos++;
+		}
+		if (accumulate) {
+			out[0][i] += l;
+			out[1][i] += r;
+		} else {
+			out[0][i] = l;
+			out[1][i] = r;
+		}
+		if (++w->inpos == DspBlock) {
+			eng_process(w);
+			w->pos = 0;
+			w->inpos = 0;
+		}
+		i++;
+	}
+}
+
+void processReplacing(AEffect *e, float **in, float **out, VstInt32 n) {
+	run_block(e, in, out, n, false);
+}
+void process(AEffect *e, float **in, float **out, VstInt32 n) {
+	run_block(e, in, out, n, true);
+}
+#else
 // accumulate: VST2's legacy process(), which adds to the outputs
 void run_block(AEffect *e, float **out, VstInt32 n, bool accumulate) {
 	Wrap *w = self(e);
@@ -411,6 +483,7 @@ void process(AEffect *e, float **in, float **out, VstInt32 n) {
 	(void)in;
 	run_block(e, out, n, true);
 }
+#endif
 
 VstIntPtr dispatcher(AEffect *e, VstInt32 op, VstInt32 idx, VstIntPtr v, void *p, float o) {
 	Wrap *w = self(e);
@@ -425,7 +498,11 @@ VstIntPtr dispatcher(AEffect *e, VstInt32 op, VstInt32 idx, VstIntPtr v, void *p
 		std::free(w);
 		return 1;
 	case effGetPlugCategory:
+#ifdef PLUG_EFFECT
+		return kPlugCategEffect;
+#else
 		return kPlugCategSynth;
+#endif
 	case effGetEffectName:
 	case effGetProductString:
 		copy_str(p, PLUG_NAME, 32);
@@ -569,9 +646,14 @@ extern "C" __attribute__((visibility("default"))) AEffect *VSTPluginMain(audioMa
 	e->processReplacing = processReplacing;
 	e->numParams = NPARAMS;
 	e->numPrograms = 0;
-	e->numInputs = 0;
 	e->numOutputs = 2;
+#ifdef PLUG_EFFECT
+	e->numInputs = 2;
+	e->flags = effFlagsCanReplacing | effFlagsProgramChunks;
+#else
+	e->numInputs = 0;
 	e->flags = effFlagsCanReplacing | effFlagsIsSynth | effFlagsProgramChunks;
+#endif
 	e->uniqueID = PLUG_UID;
 	e->version = PLUG_VERSION;
 	e->object = w;
