@@ -73,18 +73,8 @@ std::vector<PatchEntry> scan_library(std::string const &factory_dir) {
 	if (!factory_dir.empty())
 		walk(factory_dir, "", 1, true, out);
 
-	std::vector<std::string> drives;
-	std::string mroot = media_root();
-	if (DIR *d = opendir(mroot.c_str())) {
-		while (auto *e = readdir(d)) {
-			if (e->d_name[0] != '.')
-				drives.emplace_back(e->d_name);
-		}
-		closedir(d);
-	}
-	std::sort(drives.begin(), drives.end());
-	for (auto &drv : drives) {
-		std::string root = mroot + "/" + drv + "/Meta4MPCXXL";
+	for (auto &drv : drives()) {
+		std::string root = drv.path + "/Meta4MPCXXL";
 		struct stat st;
 		if (stat(root.c_str(), &st) == 0 && S_ISDIR(st.st_mode))
 			walk(root, "", 1, false, out);
@@ -105,6 +95,38 @@ int find_entry(std::vector<PatchEntry> const &lib, std::string const &rel, std::
 std::string media_root() {
 	const char *e = std::getenv("META4MPCXXL_MEDIA_ROOT");
 	return e && *e ? e : "/media";
+}
+
+std::string internal_root() {
+	const char *e = std::getenv("META4MPCXXL_INTERNAL_ROOT");
+	return e && *e ? e : "/storage";
+}
+
+std::vector<Drive> drives() {
+	std::vector<Drive> out;
+	struct stat st;
+	std::string iroot = internal_root();
+	if (stat(iroot.c_str(), &st) == 0 && S_ISDIR(st.st_mode))
+		out.push_back({iroot, true});
+	std::vector<std::string> names;
+	std::string mroot = media_root();
+	if (DIR *d = opendir(mroot.c_str())) {
+		while (auto *e = readdir(d))
+			if (e->d_name[0] != '.')
+				names.emplace_back(e->d_name);
+		closedir(d);
+	}
+	std::sort(names.begin(), names.end());
+	for (auto &n : names) {
+		std::string p = mroot + "/" + n;
+		if (stat(p.c_str(), &st) != 0 || !S_ISDIR(st.st_mode))
+			continue;
+		std::string ln = n;
+		for (auto &c : ln)
+			c = (char)std::tolower((unsigned char)c);
+		out.push_back({p, ln.find("internal") != std::string::npos});
+	}
+	return out;
 }
 
 std::string read_file(std::string const &path) {

@@ -2,8 +2,9 @@
 //
 // Scanned on the instance's worker thread, never on the audio thread:
 //   1. the factory patches in the plugin's own folder (<plugin dir>/patches),
-//   2. a folder named "Meta4MPCXXL" at the top of any drive under /media (the Force's internal storage, SD cards, USB
-//      drives), so patches exported from VCV Rack are copied there and show up after a rescan.
+//   2. a folder named "Meta4MPCXXL" at the top of any drive: the Gen2 internal storage (/storage) and every drive
+//      under /media (the Force's internal storage, SD cards, USB drives), so patches exported from VCV Rack are copied
+//      there and show up after a rescan.
 // Up to 4 folder levels deep, no symlinks, sorted (factory first, then by folder, then by name), so a position in the
 // list always means the same patch. The plugin state stores the chosen patch by its path relative to the folder it was
 // found in, and by name, and finds it again by either when the list changes.
@@ -30,5 +31,16 @@ std::string read_file(std::string const &path);
 
 // where drives are mounted: /media (META4MPCXXL_MEDIA_ROOT overrides it, for the offline tests)
 std::string media_root();
+
+// the Gen2 internal drive: /storage (META4MPCXXL_INTERNAL_ROOT overrides it, for the offline tests)
+std::string internal_root();
+
+struct Drive {
+	std::string path;	   // e.g. "/storage", "/media/Internal", "/media/SD-CARD"
+	bool internal = false; // the device's internal storage
+};
+
+// the drives to look on, sorted: the Gen2 internal drive first (when it exists), then those under media_root()
+std::vector<Drive> drives();
 
 } // namespace Meta4MPC

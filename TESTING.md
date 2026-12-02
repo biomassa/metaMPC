@@ -22,6 +22,24 @@ host): the first 4 factory patches, tabs, state round trip and Wi-Fi upload pass
 32-bit `readdir()`/`stat()` failed on the host's filesystem and the patch folders looked empty; the file code is now
 built with 64-bit offsets (`-D_FILE_OFFSET_BITS=64`). CPU figures under emulation mean nothing.
 
+## On a Gen2 MPC (MPC One G2, MPC OS 3.10.1, aarch64 build: `./build.sh aarch64`)
+
+Installed in `/storage/VST2 Plugins` (each package has a `plugin.json`). Offline tests before the install: all passed
+(engine test and the wrapper host test, host build on macOS).
+
+| # | Check | Result |
+|---|---|---|
+| 1 | Both plugins in the plugin list; Meta4MPCXXL on a track; the default patch plays from the pads | Pass |
+| 2 | Skin: the name, the white text, the knob colours, the tabs (the active tab is white with dark text) and the arrows | Pass |
+| 3 | Q-Links: bank 1 = top knob row, bank 2 = bottom knob row, bank 3 top knob = page; the screen tabs and arrows also change the page | Pass |
+| 4 | The patch arrows load the next patch; a clocked patch follows the MPC tempo and play/stop | Pass |
+| 5 | Meta4MPCXXL FX on an audio track | Pass |
+| 6 | Save and load a project: the same patch, the same changed knobs | Pass |
+| 7 | Wi-Fi Receive: the VCV hub sends a patch; it goes into `/storage/Meta4MPCXXL` | Pass |
+| 8 | CV Out "Notes + CC" to the CV/Gate jacks | To do |
+| 9 | CPU for each factory patch | To do |
+| 10 | Two instances at the same time, each with its own patch | To do |
+
 ## On the Force (to do, in this order)
 
 | # | Check | Result |

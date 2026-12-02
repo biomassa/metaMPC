@@ -9,6 +9,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <dirent.h>
+#include <fcntl.h>
 #include <ifaddrs.h>
 #include <net/if.h>
 #include <netinet/in.h>
@@ -164,9 +165,23 @@ std::string WifiReceiver::last_message() {
 	return last_;
 }
 
+// Linux (the MPC) has SOCK_CLOEXEC and accept4(); other hosts (macOS, for the offline tests) set FD_CLOEXEC afterwards
+static int cloexec(int fd) {
+	if (fd >= 0)
+		fcntl(fd, F_SETFD, FD_CLOEXEC);
+	return fd;
+}
+#ifdef SOCK_CLOEXEC
+static int socket_cloexec(int domain, int type) { return socket(domain, type | SOCK_CLOEXEC, 0); }
+static int accept_cloexec(int s) { return accept4(s, nullptr, nullptr, SOCK_CLOEXEC); }
+#else
+static int socket_cloexec(int domain, int type) { return cloexec(socket(domain, type, 0)); }
+static int accept_cloexec(int s) { return cloexec(accept(s, nullptr, nullptr)); }
+#endif
+
 bool WifiReceiver::open_socket() {
 	for (int p = FirstPort; p <= LastPort; p++) {
-		int s = socket(AF_INET, SOCK_STREAM | SOCK_CLOEXEC, 0);
+		int s = socket_cloexec(AF_INET, SOCK_STREAM);
 		if (s < 0)
 			return false;
 		int one = 1;
@@ -217,7 +232,7 @@ void WifiReceiver::run() {
 		pollfd p{sock_, POLLIN, 0};
 		if (poll(&p, 1, 100) <= 0)
 			continue;
-		int fd = accept4(sock_, nullptr, nullptr, SOCK_CLOEXEC);
+		int fd = accept_cloexec(sock_);
 		if (fd < 0)
 			continue;
 		serve(fd);
@@ -290,24 +305,15 @@ void WifiReceiver::serve(int fd) {
 
 std::string WifiReceiver::save(
 	std::string const &filename, std::string const &volume, const uint8_t *data, size_t len, std::string &err) {
-	// pick the drive: "Internal" -> the Force's internal storage, "USB" / "Card" -> another drive if one is there
-	std::string root = media_root();
-	std::vector<std::string> drives;
-	if (DIR *d = opendir(root.c_str())) {
-		while (auto *e = readdir(d))
-			if (e->d_name[0] != '.' && is_dir(root + "/" + e->d_name))
-				drives.emplace_back(e->d_name);
-		closedir(d);
-	}
-	std::sort(drives.begin(), drives.end());
+	// pick the drive: "Internal" -> the device's internal storage (Gen2 /storage, the Force's /media/Internal...),
+	// "USB" / "Card" -> another drive if one is there
 	std::string internal, other;
-	for (auto &d : drives) {
-		std::string ld = lower(d);
-		if (ld.find("internal") != std::string::npos) {
+	for (auto &d : drives()) {
+		if (d.internal) {
 			if (internal.empty())
-				internal = d;
+				internal = d.path;
 		} else if (other.empty()) {
-			other = d;
+			other = d.path;
 		}
 	}
 	std::string drive = lower(volume) == "internal" ? (internal.empty() ? other : internal)
@@ -316,7 +322,7 @@ std::string WifiReceiver::save(
 		err = "No drive to save to";
 		return "";
 	}
-	std::string dir = root + "/" + drive + "/Meta4MPCXXL";
+	std::string dir = drive + "/Meta4MPCXXL";
 	mkdir(dir.c_str(), 0775);
 	if (!is_dir(dir)) {
 		err = "Cannot create folder Meta4MPCXXL";

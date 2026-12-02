@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Compile the vendored MetaModule patch player plus Meta4MPCXXL's engine into object files.
 
-    python3 tools/build_engine.py arm   [-j N]   -> build/arm/obj/...   (Force / MPC OS Gen1: armv7-a hard-float, glibc 2.31, via Zig)
+    python3 tools/build_engine.py arm     [-j N] -> build/arm/obj/...     (Force / MPC OS Gen1: armv7-a hard-float, glibc 2.31, via Zig)
+    python3 tools/build_engine.py aarch64 [-j N] -> build/aarch64/obj/... (MPC OS Gen2: aarch64, glibc 2.31, via Zig)
     python3 tools/build_engine.py host  [-j N]   -> build/host/obj/...  (x86 test build, the host's g++/gcc)
 
 Every MetaModule unit is compiled with the defines, include dirs, standard and forced includes recorded in
@@ -41,6 +42,14 @@ TARGETS = {
                    # CMSIS-DSP's DSP-extension paths need CMSIS-Core intrinsics (__QADD...) the simulator never
                    # vendored; its plain C paths are what 4ms's x86 build runs, so take those.
                    "-U__ARM_FEATURE_DSP"],
+    },
+    "aarch64": {
+        "cc": ZIG + ["cc", "-target", "aarch64-linux-gnu.2.31", "-mcpu=cortex_a55"],
+        "cxx": ZIG + ["c++", "-target", "aarch64-linux-gnu.2.31", "-mcpu=cortex_a55"],
+        "common": ["-fPIC", "-fvisibility=hidden", "-fvisibility-inlines-hidden", "-ffunction-sections",
+                   "-fdata-sections", "-w", "-ffp-contract=off", "-U__ARM_FEATURE_DSP"],
+        # Meta4MPCXXL's own sources only: the Gen2 layout shows 12 knob slots per page (layout.gen2.conf)
+        "engine_defines": ["-DMETA4MPC_SLOTS=12"],
     },
     "host": {
         "cc": ["gcc"],
@@ -110,6 +119,7 @@ def main():
         incs = ["-I" + i for i in EXTRA_INCLUDES] + ["-I" + os.path.join(MM, i) for i in tmpl["inc"]] + \
                ["-I" + os.environ.get("MPC_VST", "third_party/mpc-vst-plugins") + "/wrapper"]
         flags = [fix_flag(f) for f in tmpl["flags"] if not f.startswith(("-ffast-math", "-funsafe"))]
+        flags += tc.get("engine_defines", []) + [f for f in os.environ.get("ENGINE_DEFINES", "").split() if f]
         jobs_list.append((s + ("@" + v if "@" in s0 else ""), "c++", flags + extra, incs))
 
     def compile_one(job):

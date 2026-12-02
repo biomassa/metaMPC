@@ -177,7 +177,21 @@ void Pages::build(PatchData const &pd, PatchPlayer &player) {
 		std::sort(items.begin(), items.end(), [](Item const &a, Item const &b) { return a.panel_knob < b.panel_knob; });
 		std::string title = set.name.length() ? upper(std::string_view{set.name}) : "KNOB SET " + std::to_string(ks + 1);
 		size_t before = pages.size();
-		add_paged(pages, title, items);
+		if constexpr (SlotsPerPage >= HubKnobs) {
+			// one page, each hub knob in its own slot, so the slot (and its colour) is always the same hub knob
+			if (!items.empty()) {
+				Page pg;
+				pg.title = trim_to(title, 19);
+				pg.items.resize(HubKnobs);
+				for (auto &it : pg.items)
+					it.kind = Item::Kind::Empty;
+				for (auto &it : items)
+					if (it.panel_knob < HubKnobs)
+						pg.items[it.panel_knob] = std::move(it);
+				pages.push_back(std::move(pg));
+			}
+		} else
+			add_paged(pages, title, items);
 		knob_set_pages += (unsigned)(pages.size() - before);
 	}
 

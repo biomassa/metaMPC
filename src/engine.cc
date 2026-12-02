@@ -138,7 +138,13 @@ struct Inst {
 	Midi::MessageParser parser;
 	CvPort cv;
 	unsigned cv_count = 0;
-	uint32_t changed = 0; // bits: 0-7 k1..k8, 8 page, 9 patch
+	// bits: 0..SlotsPerPage-1 = k1..kN, then page, then patch
+	// and, with 12 slots (Gen2 layout), "ks_page": the skin draws slots 7-12 as the hub's small knobs on knob-set pages
+	static constexpr bool HasKsPage = SlotsPerPage >= HubKnobs;
+	static constexpr uint32_t ChangedSlots = (1u << SlotsPerPage) - 1,
+							  ChangedPage = (1u << SlotsPerPage) | (HasKsPage ? 1u << (SlotsPerPage + 2) : 0),
+							  ChangedPatch = 1u << (SlotsPerPage + 1);
+	uint32_t changed = 0;
 	float cpu = 0.f;
 	int requested = -1; // last patch index the host asked for
 
@@ -380,7 +386,7 @@ struct Inst {
 		page = 0;
 		if (pp >= 0 && cur && (unsigned)pp < cur->pages.pages.size())
 			page = (unsigned)pp;
-		changed |= 0x3FF;
+		changed |= ChangedSlots | ChangedPage | ChangedPatch;
 	}
 
 	Page *cur_page() {
@@ -393,7 +399,7 @@ struct Inst {
 
 	Item *slot(unsigned k) {
 		auto *pg = cur_page();
-		if (!pg || k >= pg->items.size())
+		if (!pg || k >= pg->items.size() || pg->items[k].kind == Item::Kind::Empty)
 			return nullptr;
 		return &pg->items[k];
 	}
@@ -419,7 +425,7 @@ struct Inst {
 		p = std::clamp(p, 0, (int)n - 1);
 		if ((unsigned)p != page) {
 			page = (unsigned)p;
-			changed |= 0x1FF;
+			changed |= ChangedSlots | ChangedPage;
 		}
 	}
 
@@ -646,7 +652,9 @@ struct Inst {
 		const char *p = key + n;
 		if (*p < '1' || *p > '9')
 			return -1;
-		int v = *p - '0';
+		int v = 0;
+		while (*p >= '0' && *p <= '9' && v < 100)
+			v = v * 10 + (*p++ - '0');
 		return v;
 	}
 
@@ -718,7 +726,7 @@ struct Inst {
 			return;
 		}
 		k = key_index(key, "k");
-		if (k >= 1 && k <= 8 && key[2] == 0) {
+		if (k >= 1 && k <= (int)SlotsPerPage && key[k < 10 ? 2 : 3] == 0) {
 			if (auto *it = slot(k - 1))
 				Pages::set(*it, v, *cur->player);
 			return;
@@ -796,6 +804,8 @@ struct Inst {
 			return out_num(buf, len, page);
 		if (!std::strcmp(key, "page_name"))
 			return out_str(buf, len, page_name());
+		if (HasKsPage && !std::strcmp(key, "ks_page")) // read only: On while a knob-set page shows
+			return out_str(buf, len, cur && page < cur->pages.knob_set_pages ? "On" : "Off");
 		if (!std::strcmp(key, "page_pos")) {
 			unsigned n = page_count();
 			return out_str(buf, len, n ? std::to_string(page + 1) + " / " + std::to_string(n) : std::string{"-"});
@@ -835,8 +845,8 @@ struct Inst {
 				return out_str(buf, len, p < page_count() ? cur->pages.pages[p].title : "");
 		}
 		k = key_index(key, "k");
-		if (k >= 1 && k <= 8) {
-			const char *suffix = key + 2;
+		if (k >= 1 && k <= (int)SlotsPerPage) {
+			const char *suffix = key + (k < 10 ? 2 : 3);
 			Item *it = slot(k - 1);
 			if (!*suffix)
 				return out_num(buf, len, it ? Pages::get(*it, *cur->player) : 0.0);
@@ -849,11 +859,13 @@ struct Inst {
 	}
 
 	int next_changed(char *key, int len) {
-		static const char *names[] = {"k1", "k2", "k3", "k4", "k5", "k6", "k7", "k8", "page", "patch"};
-		for (unsigned b = 0; b < 10; b++) {
+		for (unsigned b = 0; b < SlotsPerPage + 3; b++) {
 			if (changed & (1u << b)) {
 				changed &= ~(1u << b);
-				std::snprintf(key, len, "%s", names[b]);
+				if (b < SlotsPerPage)
+					std::snprintf(key, len, "k%u", b + 1);
+				else
+					std::snprintf(key, len, "%s", b == SlotsPerPage ? "page" : b == SlotsPerPage + 1 ? "patch" : "ks_page");
 				return 1;
 			}
 		}
@@ -877,6 +889,8 @@ struct Inst {
 		std::string ps = "p=", ks = "k=";
 		for (auto &pg : cur->pages.pages) {
 			for (auto &it : pg.items) {
+				if (it.kind == Item::Kind::Empty)
+					continue;
 				if (it.kind == Item::Kind::KnobSetKnob) {
 					std::snprintf(b, sizeof b, "%u.%u:%.5g,", it.knob_set, it.panel_knob, it.knob_pos);
 					if (ks.size() + std::strlen(b) < 2000)
@@ -973,6 +987,17 @@ struct DenormalGuard {
 	}
 	~DenormalGuard() {
 		asm volatile("vmsr fpscr, %0" : : "r"(saved));
+	}
+#elif defined(__aarch64__)
+	// aarch64 does not flush denormals by default (armv7 NEON does): set FPCR.FZ (bit 24) while the patch runs
+	uint64_t saved;
+	DenormalGuard() {
+		asm volatile("mrs %0, fpcr" : "=r"(saved));
+		uint64_t f = saved | (1ull << 24);
+		asm volatile("msr fpcr, %0" : : "r"(f));
+	}
+	~DenormalGuard() {
+		asm volatile("msr fpcr, %0" : : "r"(saved));
 	}
 #elif defined(__x86_64__) || defined(__i386__)
 	unsigned saved;
