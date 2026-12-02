@@ -1,0 +1,12 @@
+{
+  "name": "Meta4MPCXXL",
+  "manufacturer": "L'Cronx",
+  "version": "0.2.0",
+  "format": "vst2",
+  "kind": "instrument",
+  "uid": "M4Pi",
+  "numInputs": 0,
+  "numOutputs": 2,
+  "file64": "meta4mpcxxl.so",
+  "license": "GPL-3.0-or-later"
+}
