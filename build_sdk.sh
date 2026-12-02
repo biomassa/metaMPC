@@ -23,13 +23,12 @@ CXXFLAGS_COMMON=(-std=c++17 -O2 -fPIC -fvisibility=hidden -w -I"$SDK/framework" 
 # 1. params.h and the skin (gen_vst.py), then our knobs and lettering
 mkdir -p build/hosttools build/sdk
 [ -x build/hosttools/shadow_art ] || gcc -O2 -w -I"$MPC_VST/tools/vendor/force-shadow/tools" -x c -o build/hosttools/shadow_art "$MPC_VST/tools/shadow_art.c" -lm
-python3 tools/make_art.py
 for p in "${PLUGINS[@]}"; do
   IFS=: read -r name gdir _ _ _ _ _ <<<"$p"
   rm -rf "$gdir/build/skin"
   SHADOW_ART="$PWD/build/hosttools/shadow_art" python3 "$MPC_VST/tools/gen_vst.py" "$gdir/vst.json"
   python3 tools/knob_art.py "$gdir/build/skin/blackdingus - VST - $name/Plugin Skins"
-  python3 tools/post_skin.py "$gdir/build/skin/blackdingus - VST - $name/Plugin Skins" "$name" --name-font sans
+  python3 tools/post_skin.py "$gdir/build/skin/blackdingus - VST - $name/Plugin Skins" "$name"
 done
 
 package() {   # package <dir> <library file> <library name in plugin.json>  (uses name gdir uid kind ins)

@@ -1,17 +1,17 @@
 {
  "upstream": "https://github.com/4ms/metamodule",
- "commit": "8c0922d8d88bc846ffe88f40adf5cd0558529cf2",
+ "commit": "3b7e404984227d6ea33a1a392b7d64edf4238d13",
  "submodules": [
   [
-   "-3b2378aa4aec1c542a3aba53ffb68b86776cc38a",
+   "3b2378aa4aec1c542a3aba53ffb68b86776cc38a",
    "firmware/bootloader/mp1-boot"
   ],
   [
-   "-4ca78f626af1905f1e291af4542f647d456483a1",
+   "4ca78f626af1905f1e291af4542f647d456483a1",
    "firmware/bootloader/mp1-usb-dfu"
   ],
   [
-   "ff69412e43aade1fe346d728f2885492695555b3",
+   "a4fd5336923cf2ba7b5e174e58ef65c77d52e3e8",
    "firmware/lib/CoreModules"
   ],
   [
@@ -19,8 +19,12 @@
    "firmware/lib/cpputil"
   ],
   [
-   "-7ffbc312c3ca6fc0f8c5de2c0d95f61bc1830adf",
+   "7ffbc312c3ca6fc0f8c5de2c0d95f61bc1830adf",
    "firmware/lib/esp-serial-flasher"
+  ],
+  [
+   "5f199454c0f51372b339e80aa406b9172b9861c4",
+   "firmware/lib/esp-serial-flasher/submodules/stm32-cmake"
   ],
   [
    "0100f6a5779831fa7a651e4b67ef389a8752bd9b",
@@ -31,7 +35,7 @@
    "firmware/lib/lvgl/lvgl"
   ],
   [
-   "a91dcf989a0dd13a08cffae00039fcf3da19e802",
+   "d076345dc8ede93c40e77524924eb4a5f91a3f60",
    "firmware/lib/mdrivlib"
   ],
   [
@@ -63,7 +67,7 @@
    "firmware/lib/thorvg/thorvg"
   ],
   [
-   "5c552ef4f56c0e6ce9700f85777848d4585797b4",
+   "5ab1c1728751a675d66401f02c5b6911b9f16f7e",
    "firmware/metamodule-plugin-sdk"
   ],
   [
@@ -71,7 +75,7 @@
    "firmware/metamodule-plugin-sdk/cpputil"
   ],
   [
-   "-0bc644914efbd5adfe72f6f4fccbf8d1a67b7cc0",
+   "0bc644914efbd5adfe72f6f4fccbf8d1a67b7cc0",
    "firmware/src/wifi/comm/flat"
   ],
   [
@@ -87,11 +91,11 @@
    "firmware/vcv_ports/AudibleInstruments/eurorack/stmlib"
   ],
   [
-   "d1de24a7d4a70faa1d4591be291c11c01e651a34",
+   "ba96e9e477346877d81b713aa0eedc79b615136e",
    "firmware/vcv_ports/Befaco"
   ],
   [
-   "eaf407baa667802cbd1a5b73b28b8f44c7519e98",
+   "004d0ad9783f4ebf5d33620030858f46b98fd584",
    "firmware/vcv_ports/Befaco/libs/Iroi"
   ],
   [
@@ -127,7 +131,7 @@
    "firmware/vcv_ports/nonlinearcircuits"
   ],
   [
-   "-a3233c22949342f6697681e2cf2403e27fcf0c9e",
+   "a3233c22949342f6697681e2cf2403e27fcf0c9e",
    "simulator/rtmidi"
   ]
  ],
@@ -150,7 +154,8 @@
     "-DNDEBUG",
     "-std=gnu++23",
     "-ffast-math",
-    "-funsafe-math-optimizations"
+    "-funsafe-math-optimizations",
+    "-D__cpp_concepts=202002"
    ],
    "inc": [
     "simulator/src/headless",
@@ -208,7 +213,8 @@
     "-DNDEBUG",
     "-std=gnu++23",
     "-ffast-math",
-    "-funsafe-math-optimizations"
+    "-funsafe-math-optimizations",
+    "-D__cpp_concepts=202002"
    ],
    "inc": [
     "simulator/src/headless",
@@ -266,7 +272,8 @@
     "-DNDEBUG",
     "-std=gnu++23",
     "-ffast-math",
-    "-funsafe-math-optimizations"
+    "-funsafe-math-optimizations",
+    "-D__cpp_concepts=202002"
    ],
    "inc": [
     "simulator/src/headless",
@@ -324,7 +331,8 @@
     "-DNDEBUG",
     "-std=gnu++23",
     "-ffast-math",
-    "-funsafe-math-optimizations"
+    "-funsafe-math-optimizations",
+    "-D__cpp_concepts=202002"
    ],
    "inc": [
     "simulator/src/headless",
@@ -382,7 +390,8 @@
     "-DNDEBUG",
     "-std=gnu++23",
     "-ffast-math",
-    "-funsafe-math-optimizations"
+    "-funsafe-math-optimizations",
+    "-D__cpp_concepts=202002"
    ],
    "inc": [
     "simulator/src/headless",
@@ -440,7 +449,8 @@
     "-DNDEBUG",
     "-std=gnu++23",
     "-ffast-math",
-    "-funsafe-math-optimizations"
+    "-funsafe-math-optimizations",
+    "-D__cpp_concepts=202002"
    ],
    "inc": [
     "simulator/src/headless",
@@ -498,7 +508,8 @@
     "-DNDEBUG",
     "-std=gnu++23",
     "-ffast-math",
-    "-funsafe-math-optimizations"
+    "-funsafe-math-optimizations",
+    "-D__cpp_concepts=202002"
    ],
    "inc": [
     "simulator/src/headless",
@@ -556,7 +567,8 @@
     "-DNDEBUG",
     "-std=gnu++23",
     "-ffast-math",
-    "-funsafe-math-optimizations"
+    "-funsafe-math-optimizations",
+    "-D__cpp_concepts=202002"
    ],
    "inc": [
     "simulator/src/headless",
@@ -614,7 +626,8 @@
     "-DNDEBUG",
     "-std=gnu++23",
     "-ffast-math",
-    "-funsafe-math-optimizations"
+    "-funsafe-math-optimizations",
+    "-D__cpp_concepts=202002"
    ],
    "inc": [
     "simulator/src/headless",
@@ -672,7 +685,8 @@
     "-DNDEBUG",
     "-std=gnu++23",
     "-ffast-math",
-    "-funsafe-math-optimizations"
+    "-funsafe-math-optimizations",
+    "-D__cpp_concepts=202002"
    ],
    "inc": [
     "simulator/src/headless",
@@ -730,7 +744,8 @@
     "-DNDEBUG",
     "-std=gnu++23",
     "-ffast-math",
-    "-funsafe-math-optimizations"
+    "-funsafe-math-optimizations",
+    "-D__cpp_concepts=202002"
    ],
    "inc": [
     "simulator/src/headless",
@@ -788,7 +803,8 @@
     "-DNDEBUG",
     "-std=gnu++23",
     "-ffast-math",
-    "-funsafe-math-optimizations"
+    "-funsafe-math-optimizations",
+    "-D__cpp_concepts=202002"
    ],
    "inc": [
     "simulator/src/headless",
@@ -846,7 +862,8 @@
     "-DNDEBUG",
     "-std=gnu++23",
     "-ffast-math",
-    "-funsafe-math-optimizations"
+    "-funsafe-math-optimizations",
+    "-D__cpp_concepts=202002"
    ],
    "inc": [
     "simulator/src/headless",
@@ -904,7 +921,8 @@
     "-DNDEBUG",
     "-std=gnu++23",
     "-ffast-math",
-    "-funsafe-math-optimizations"
+    "-funsafe-math-optimizations",
+    "-D__cpp_concepts=202002"
    ],
    "inc": [
     "simulator/src/headless",
@@ -962,7 +980,8 @@
     "-DNDEBUG",
     "-std=gnu++23",
     "-ffast-math",
-    "-funsafe-math-optimizations"
+    "-funsafe-math-optimizations",
+    "-D__cpp_concepts=202002"
    ],
    "inc": [
     "simulator/src/headless",
@@ -1020,7 +1039,8 @@
     "-DNDEBUG",
     "-std=gnu++23",
     "-ffast-math",
-    "-funsafe-math-optimizations"
+    "-funsafe-math-optimizations",
+    "-D__cpp_concepts=202002"
    ],
    "inc": [
     "simulator/src/headless",
@@ -1078,7 +1098,8 @@
     "-DNDEBUG",
     "-std=gnu++23",
     "-ffast-math",
-    "-funsafe-math-optimizations"
+    "-funsafe-math-optimizations",
+    "-D__cpp_concepts=202002"
    ],
    "inc": [
     "simulator/src/headless",
@@ -1136,7 +1157,8 @@
     "-DNDEBUG",
     "-std=gnu++23",
     "-ffast-math",
-    "-funsafe-math-optimizations"
+    "-funsafe-math-optimizations",
+    "-D__cpp_concepts=202002"
    ],
    "inc": [
     "simulator/src/headless",
@@ -1194,7 +1216,8 @@
     "-DNDEBUG",
     "-std=gnu++23",
     "-ffast-math",
-    "-funsafe-math-optimizations"
+    "-funsafe-math-optimizations",
+    "-D__cpp_concepts=202002"
    ],
    "inc": [
     "simulator/src/headless",
@@ -1252,7 +1275,8 @@
     "-DNDEBUG",
     "-std=gnu++23",
     "-ffast-math",
-    "-funsafe-math-optimizations"
+    "-funsafe-math-optimizations",
+    "-D__cpp_concepts=202002"
    ],
    "inc": [
     "simulator/src/headless",
@@ -1310,7 +1334,8 @@
     "-DNDEBUG",
     "-std=gnu++23",
     "-ffast-math",
-    "-funsafe-math-optimizations"
+    "-funsafe-math-optimizations",
+    "-D__cpp_concepts=202002"
    ],
    "inc": [
     "simulator/src/headless",
@@ -1368,7 +1393,8 @@
     "-DNDEBUG",
     "-std=gnu++23",
     "-ffast-math",
-    "-funsafe-math-optimizations"
+    "-funsafe-math-optimizations",
+    "-D__cpp_concepts=202002"
    ],
    "inc": [
     "simulator/src/headless",
@@ -5605,6 +5631,40 @@
    ]
   },
   {
+   "src": "firmware/vcv_ports/Befaco/src/Random8.cpp",
+   "lang": "c++",
+   "flags": [
+    "-DCPPUTIL_STATIC_STRING_USE_STD_STRING",
+    "-DLOG_LEVEL=4",
+    "-DMETAMODULE",
+    "-DVCV",
+    "-D__GNUC_PYTHON__",
+    "-DNDEBUG",
+    "-std=gnu++23",
+    "-ffast-math",
+    "-funsafe-math-optimizations",
+    "-include",
+    "firmware/vcv_ports/glue/Befaco/OwlProgramMetaModuleCompat.h"
+   ],
+   "inc": [
+    "firmware/vcv_ports/Befaco/src",
+    "firmware",
+    "firmware/vcv_ports/Befaco/libs/Iroi",
+    "firmware/vcv_ports/Befaco/libs/OwlProgram/LibSource",
+    "firmware/vcv_ports/Befaco/libs/OwlProgram/Source",
+    "firmware/vcv_ports/Befaco/libs/OwlProgram/Libraries/KissFFT",
+    "firmware/vcv_ports/Befaco/libs/OwlProgram/Libraries",
+    "firmware/vcv_ports/glue/Befaco",
+    "firmware/metamodule-plugin-sdk/core-interface",
+    "firmware/metamodule-plugin-sdk/core-interface/filesystem",
+    "firmware/lib/cpputil",
+    "firmware/lib/cmsis-dsp/Include",
+    "firmware/lib/cmsis/Include",
+    "firmware/metamodule-plugin-sdk/rack-interface/include",
+    "firmware/metamodule-plugin-sdk/rack-interface/dep/include"
+   ]
+  },
+  {
    "src": "firmware/vcv_ports/Befaco/src/STMix.cpp",
    "lang": "c++",
    "flags": [
@@ -5810,6 +5870,74 @@
   },
   {
    "src": "firmware/vcv_ports/Befaco/src/Voltio.cpp",
+   "lang": "c++",
+   "flags": [
+    "-DCPPUTIL_STATIC_STRING_USE_STD_STRING",
+    "-DLOG_LEVEL=4",
+    "-DMETAMODULE",
+    "-DVCV",
+    "-D__GNUC_PYTHON__",
+    "-DNDEBUG",
+    "-std=gnu++23",
+    "-ffast-math",
+    "-funsafe-math-optimizations",
+    "-include",
+    "firmware/vcv_ports/glue/Befaco/OwlProgramMetaModuleCompat.h"
+   ],
+   "inc": [
+    "firmware/vcv_ports/Befaco/src",
+    "firmware",
+    "firmware/vcv_ports/Befaco/libs/Iroi",
+    "firmware/vcv_ports/Befaco/libs/OwlProgram/LibSource",
+    "firmware/vcv_ports/Befaco/libs/OwlProgram/Source",
+    "firmware/vcv_ports/Befaco/libs/OwlProgram/Libraries/KissFFT",
+    "firmware/vcv_ports/Befaco/libs/OwlProgram/Libraries",
+    "firmware/vcv_ports/glue/Befaco",
+    "firmware/metamodule-plugin-sdk/core-interface",
+    "firmware/metamodule-plugin-sdk/core-interface/filesystem",
+    "firmware/lib/cpputil",
+    "firmware/lib/cmsis-dsp/Include",
+    "firmware/lib/cmsis/Include",
+    "firmware/metamodule-plugin-sdk/rack-interface/include",
+    "firmware/metamodule-plugin-sdk/rack-interface/dep/include"
+   ]
+  },
+  {
+   "src": "firmware/vcv_ports/Befaco/src/random8_core/Random8Core.cpp",
+   "lang": "c++",
+   "flags": [
+    "-DCPPUTIL_STATIC_STRING_USE_STD_STRING",
+    "-DLOG_LEVEL=4",
+    "-DMETAMODULE",
+    "-DVCV",
+    "-D__GNUC_PYTHON__",
+    "-DNDEBUG",
+    "-std=gnu++23",
+    "-ffast-math",
+    "-funsafe-math-optimizations",
+    "-include",
+    "firmware/vcv_ports/glue/Befaco/OwlProgramMetaModuleCompat.h"
+   ],
+   "inc": [
+    "firmware/vcv_ports/Befaco/src",
+    "firmware",
+    "firmware/vcv_ports/Befaco/libs/Iroi",
+    "firmware/vcv_ports/Befaco/libs/OwlProgram/LibSource",
+    "firmware/vcv_ports/Befaco/libs/OwlProgram/Source",
+    "firmware/vcv_ports/Befaco/libs/OwlProgram/Libraries/KissFFT",
+    "firmware/vcv_ports/Befaco/libs/OwlProgram/Libraries",
+    "firmware/vcv_ports/glue/Befaco",
+    "firmware/metamodule-plugin-sdk/core-interface",
+    "firmware/metamodule-plugin-sdk/core-interface/filesystem",
+    "firmware/lib/cpputil",
+    "firmware/lib/cmsis-dsp/Include",
+    "firmware/lib/cmsis/Include",
+    "firmware/metamodule-plugin-sdk/rack-interface/include",
+    "firmware/metamodule-plugin-sdk/rack-interface/dep/include"
+   ]
+  },
+  {
+   "src": "firmware/vcv_ports/Befaco/src/random8_core/quantizer.cpp",
    "lang": "c++",
    "flags": [
     "-DCPPUTIL_STATIC_STRING_USE_STD_STRING",

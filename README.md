@@ -25,7 +25,7 @@ The sound comes from the work of these people and companies:
 - **sd88me**: [mpc-vst-plugins](https://github.com/sd88me/mpc-vst-plugins) (MIT). Its skin generator (`gen_vst.py`, `shadow_skin.py` and the force-shadow renderer) makes the screen skin. `src/sdk_vst.cc` is a C++ port of its VST2 wrapper (`vst2_wrap.c`). The copied files are in `third_party/mpc-vst-plugins/`, with their licence.
 - **inMusic Brands**: the MPC Plugin SDK headers `mpc_vst2_abi.h` and `mpc_resources.h` (MIT).
 - **Google**: FlatBuffers headers (Apache-2.0).
-- **Fonts**: Titillium Web and Saira Stencil One (SIL OFL 1.1, `art/fonts`).
+- **Fonts**: Titillium Web (SIL OFL 1.1, `art/fonts`) on the screen. The browser tiles (`art/tile*.png`) are drawn with Helvetica on macOS. The Helvetica font is not in this repository.
 - The other libraries in `third_party/metamodule` (for example CMSIS-DSP, gcem, rapidyaml, ThorVG): each has its licence file next to its source.
 
 Each plugin folder has the licence texts of all these parts in `licenses/`.
@@ -41,6 +41,7 @@ metaMPC is not affiliated with or endorsed by 4ms Company, L'Cronx or inMusic (A
 - FX: with host blocks other than 128 frames, the plugin reads each input sample before it writes the output sample at the same position.
 - New name, vendor (blackdingus) and plugin IDs (`mtmd`, `mtfx`). Projects saved with Meta4MPCXXL do not load metaMPC.
 - Rogan RB-67 style knobs (no skirt) replace the Davies 1900H style knobs.
+- New browser tiles: the name in Helvetica and a band of stripes in the hub colours.
 - The factory patch Djembe4verb is removed. Its output goes above 0 dBFS.
 
 All changes are in `CHANGELOG.md` and in the git history.
@@ -100,6 +101,7 @@ The plugin lists its factory patches and every `.yml` patch in a folder named **
 
 You need Python 3 with Pillow, a host C/C++ compiler, Zig and a checkout of the [MPC Plugin SDK](https://github.com/inmusic-software/mpc-plugin-builder-sdk).
 
+- `python3 tools/make_art.py` (macOS only) draws the browser tiles `art/tile.png` and `art/tile_fx.png`. The tiles are committed. Run it only when they must change.
 - `./build_sdk.sh` builds the two plugin folders for the MPC into `build/package-sdk/`, and native test builds into `build/sdk-native/`. Set `SDK=<path>` if the SDK is not at `../..`.
 - `test/run_tests.sh` runs the offline tests: every factory patch is loaded and played, every knob of every page is moved, a state round trip, a Wi-Fi upload as the hub sends it, and the SDK's host simulator on the two plugins.
 

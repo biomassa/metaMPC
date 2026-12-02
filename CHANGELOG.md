@@ -30,7 +30,9 @@ First version of metaMPC, a modified version of Meta4MPCXXL 0.1.2 by L'Cronx.
 - The audio is 32-bit float from the patch to the MPC. It is not clipped (was 16-bit, clipped at 0 dBFS).
 - Rogan RB-67 style knobs without a skirt: a fluted body in the slot's colour, a spun-aluminium cap and a black line (were Davies 1900H style knobs).
 - The plugin name on the panel is in Titillium Web SemiBold (was Saira Stencil One).
+- Browser tiles: the name in Helvetica Regular, and a band of six horizontal stripes at the bottom in the hub colours A-F (were the name in Saira Stencil One and a row of eight colour dots). The tiles are committed PNGs. `build_sdk.sh` does not draw them.
 - Helper threads (CV Out, the MetaModule task runner) sleep when they have no work (they woke every millisecond). On the MPC One G2 this saves about 2.4 % of one CPU core per instance.
+- The 4ms MetaModule code is updated to 4ms/metamodule `3b7e404` (was `8c0922d`, Meta4MPCXXL 0.1.2). This adds Befaco 2.12.0 (Noise Plethora banks D, E and F with 30 new algorithms and a stereo mode, fixes for memory bugs and race conditions, Mixer fixes) and fixes the QPLFO divide-by-zero.
 - The copied skin tools of mpc-vst-plugins are in `third_party/mpc-vst-plugins/` (was a git submodule).
 
 ### Fixed
@@ -39,5 +41,6 @@ First version of metaMPC, a modified version of Meta4MPCXXL 0.1.2 by L'Cronx.
 
 ### Removed
 
+- The font Saira Stencil One (no longer used).
 - The factory patch Djembe4verb (a 4ms default patch). Its output peaks at +13.1 dBFS. 23 factory patches remain.
 - The Force and Gen1 (armv7) builds, the mpc-vst-plugins wrapper build, the release script and the release workflow. They are in the git history.

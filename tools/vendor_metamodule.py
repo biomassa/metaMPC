@@ -30,7 +30,10 @@ SKIP_SOURCES = ("simulator/src/headless/main-headless.cc", "simulator/src/headle
 REPLACED = ("simulator/stubs/async_thread_control.cc",)
 # Headers metaMPC's engine uses that the headless simulator itself did not include
 EXTRA_FILES = ("firmware/src/gui/elements/state_names.hh", "firmware/src/core_m4/midi_controls.hh",
-               "firmware/src/audio/midi.hh")
+               "firmware/src/audio/midi.hh",
+               # included only on Linux (the aarch64 build), so a headless build on macOS does not list them
+               "firmware/metamodule-plugin-sdk/rack-interface/dep/include/speex/speexdsp_config_types.h",
+               "firmware/src/fs/dir_entry_kind.hh", "firmware/src/fs/volumes.hh", "simulator/src/host_file_io.hh")
 KEEP_FLAGS = re.compile(r"^-(std=|D|include$|f(no-)?(fast-math|unsafe-math-optimizations|strict-aliasing))")
 
 

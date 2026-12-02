@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Finish the built skin: the plugin's name in Saira Stencil One, and every baked word in Titillium Web, large.
+"""Finish the built skin: the plugin's name and every baked word in Titillium Web, large.
 
-    python3 tools/post_skin.py "<skin dir>/Plugin Skins" "<plugin name>" [--name-font sans]
+    python3 tools/post_skin.py "<skin dir>/Plugin Skins" "<plugin name>"
 
---name-font sans (the Gen2 build): the plugin name in Titillium Web SemiBold, as MPC's own text, not the stencil.
+The plugin name is in Titillium Web SemiBold, as MPC's own text.
 
 MPC draws live text only in Titillium Web or Roboto (mpc-vst-plugins docs/NOTES.md "Skin fonts"); shadow_art bakes
 static text in a small bitmap font. So this script draws, into the skin's images:
-  - the plugin name, top left of every page (sh_bg_<n>.png), in Saira Stencil One (only the name uses it);
+  - the plugin name, top left of every page (sh_bg_<n>.png), in Titillium Web SemiBold;
   - the SETUP page's group names and help lines (TEXTS below), in Titillium Web Bold;
   - the option captions of every option row (sh_seg_<key>_<n>_<on|off>.png) and every button caption
     (sh_btn_<key>_<LABEL>_<on|off>.png), in Titillium Web Bold, as large as the box allows.
@@ -21,7 +21,6 @@ import sys
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-STENCIL = os.path.join(ROOT, "art", "fonts", "SairaStencilOne-Regular.ttf")
 SANS = os.path.join(ROOT, "art", "fonts", "TitilliumWeb-Bold.ttf")
 SANS_NAME = os.path.join(ROOT, "art", "fonts", "TitilliumWeb-SemiBold.ttf")
 NAME_BOX = (20, 8, 450, 90)   # skin pixels: left of the patch stepper (layout.conf: stepper cx=770 w=600)
@@ -65,7 +64,7 @@ def draw_text(im, x, y, anchor, size, colour, text, path=SANS):
     im.alpha_composite(layer, (int(ox - (4 if anchor == "lm" else 0)), int(y - h // 2)))
 
 
-def name_on(im, name, path=STENCIL, size=60):
+def name_on(im, name, path, size):
     x0, y0, x1, y1 = NAME_BOX
     d = ImageDraw.Draw(im)
     while d.textlength(name, font=font(path, size)) / SS > (x1 - x0) and size > 20:
@@ -92,7 +91,6 @@ def caption(path, text, fill, ink):
 
 def main():
     skin, name = sys.argv[1], sys.argv[2]
-    sans_name = "--name-font" in sys.argv and sys.argv[sys.argv.index("--name-font") + 1] == "sans"
     params = {p["key"]: p for p in json.load(open(os.path.join(ROOT, "params.gen2.json")))["params"]}
     files = sorted(os.listdir(skin))
 
@@ -103,10 +101,7 @@ def main():
         n = int(f[6:-4])
         p = os.path.join(skin, f)
         im = Image.open(p).convert("RGBA")
-        if sans_name:
-            name_on(im, name, SANS_NAME, 48)
-        else:
-            name_on(im, name)
+        name_on(im, name, SANS_NAME, 48)
         for (x, y, anchor, size, colour, text) in TEXTS.get(n, []):
             draw_text(im, x, y, anchor, size, colour, text)
         im.convert("RGB").save(p)

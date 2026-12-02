@@ -1,6 +1,6 @@
 # Vendored: 4ms MetaModule patch player
 
-Upstream: https://github.com/4ms/metamodule (GPL-3.0), commit `8c0922d8d88bc846ffe88f40adf5cd0558529cf2`,
+Upstream: https://github.com/4ms/metamodule (GPL-3.0), commit `3b7e404984227d6ea33a1a392b7d64edf4238d13`,
 with its submodules at the commits listed in `manifest.json` (`submodules`). Each project's own licence file is kept
 next to its sources.
 
