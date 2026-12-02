@@ -9,7 +9,7 @@ The history before 0.1.0 is the history of Meta4MPCXXL by L'Cronx. It is in the 
 
 ## [Unreleased]
 
-## [0.1.0] - 2026-12-02
+## [0.1.0] - 2026-12-03
 
 First version of metaMPC, a modified version of Meta4MPCXXL 0.1.2 by L'Cronx.
 

@@ -109,7 +109,7 @@ Results: `TESTING.md`. Known problems: `knownIssues.md`.
 
 ## Licence
 
-GPL-3.0. See `LICENSE`.
+GPL-3.0-or-later. See `LICENSE`.
 
 - Meta4MPCXXL: Copyright (C) 2026 L'Cronx.
 - Changes for metaMPC: Copyright (C) 2026 Amos Troitski.
