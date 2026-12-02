@@ -6,12 +6,14 @@
 //  - tasks live in fixed slots that never move, so the Task* a module holds stays valid (the stub erased from a
 //    vector, shifting the other tasks under their owners);
 //  - creating and destroying a task takes a lock, and destroying waits until the runner is not inside that task;
+//  - while no module has a task, the runner sleeps instead of waking every millisecond (Meta4MPCXXL CPU saving);
 //  - the runner is reference counted: start/kill pair up per plugin instance, the thread ends with the last one
 //    (MPC may unload the .so after that, so no thread may outlive it).
 #include "coreproc_plugin/async_thread_control.hh"
 #include <array>
 #include <atomic>
 #include <chrono>
+#include <condition_variable>
 #include <cstdlib>
 #include <mutex>
 #include <optional>
@@ -37,6 +39,14 @@ std::atomic<int> running_slot{-1};
 std::atomic<bool> kill_signal{false};
 std::atomic<int> pause_count{0};
 std::atomic<uint32_t> next_id{1};
+std::atomic<int> used_count{0}; // slots in use; with none, the runner sleeps on idle_cv until a task is created
+std::mutex idle_mx;
+std::condition_variable idle_cv;
+
+void wake_runner() {
+	std::lock_guard<std::mutex> g{idle_mx};
+	idle_cv.notify_one();
+}
 int refcount = 0;
 std::thread runner;
 
@@ -49,6 +59,12 @@ int find_slot(uint32_t id) {
 
 void run() {
 	while (!kill_signal.load()) {
+		if (used_count.load() == 0) {
+			// no module has a task: sleep until create_async_task() or kill_module_threads() wakes us
+			std::unique_lock<std::mutex> lk{idle_mx};
+			idle_cv.wait(lk, [] { return kill_signal.load() || used_count.load() > 0; });
+			continue;
+		}
 		std::this_thread::sleep_for(std::chrono::milliseconds(1));
 		if (pause_count.load() > 0)
 			continue;
@@ -79,6 +95,8 @@ std::optional<uint32_t> create_async_task(CoreProcessor *module) {
 			s.task.module = module;
 			s.task.enabled = false;
 			s.used.store(true, std::memory_order_release);
+			used_count.fetch_add(1);
+			wake_runner();
 			return s.task.id;
 		}
 	}
@@ -92,6 +110,7 @@ void destroy_async_task(uint32_t id) {
 		return;
 	slots[i].task.enabled = false;
 	slots[i].used.store(false, std::memory_order_release);
+	used_count.fetch_sub(1);
 	while (running_slot.load() == i)
 		std::this_thread::sleep_for(std::chrono::microseconds(100));
 	slots[i].task = Async::Task{};
@@ -109,6 +128,7 @@ void kill_module_threads() {
 	std::lock_guard<std::mutex> g{runner_lock};
 	if (refcount > 0 && --refcount == 0) {
 		kill_signal.store(true);
+		wake_runner();
 		if (runner.joinable())
 			runner.join();
 	}

@@ -14,6 +14,8 @@
 #pragma once
 #include <array>
 #include <atomic>
+#include <condition_variable>
+#include <mutex>
 #include <cstdint>
 #include <string>
 #include <thread>
@@ -65,6 +67,9 @@ private:
 	// sender thread
 	std::thread thr_;
 	std::atomic<bool> quit_{false};
+	std::mutex wake_mx_;			 // the sender sleeps on wake_ while CV Out is Off and nothing is queued
+	std::condition_variable wake_;
+	void wake();
 	void run();
 	void *lib_ = nullptr;
 	void *seq_ = nullptr;

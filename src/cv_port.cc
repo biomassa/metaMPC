@@ -76,6 +76,7 @@ CvPort::CvPort(std::string client_name)
 
 CvPort::~CvPort() {
 	quit_.store(true);
+	wake();
 	if (thr_.joinable())
 		thr_.join();
 	if (seq_) {
@@ -102,7 +103,15 @@ void CvPort::set_mode(int m) {
 	if (m != mode_.load()) {
 		all_off();
 		mode_.store(m);
+		wake();
 	}
+}
+
+// from set_mode() and the destructor (host parameter writes, not sample()): takes a lock the sender holds only
+// while it starts or ends a wait
+void CvPort::wake() {
+	std::lock_guard<std::mutex> g{wake_mx_};
+	wake_.notify_one();
 }
 
 void CvPort::set_channel(int ch) {
@@ -210,9 +219,16 @@ void CvPort::send(Msg const &m) {
 void CvPort::run() {
 	unsigned retry = 0;
 	while (!quit_.load()) {
-		std::this_thread::sleep_for(std::chrono::milliseconds(1));
-		if (mode_.load() == Off && head_.load() == tail_.load())
+		if (mode_.load() == Off && head_.load() == tail_.load()) {
+			// Off and idle: sleep until set_mode() or the destructor wakes us. The 100 ms timeout is a backstop for
+			// a message the audio thread queued while Off (it cannot signal), so it still goes out.
+			std::unique_lock<std::mutex> lk{wake_mx_};
+			wake_.wait_for(lk, std::chrono::milliseconds(100), [this] {
+				return quit_.load() || mode_.load() != Off || head_.load() != tail_.load();
+			});
 			continue;
+		}
+		std::this_thread::sleep_for(std::chrono::milliseconds(1));
 		if (port_ < 0) {
 			if (retry) {
 				retry--;
