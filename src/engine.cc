@@ -567,17 +567,20 @@ struct Inst {
 		}
 	}
 
-	template<typename In>
-	void run(In &&input, int16_t *out, int frames) {
+	// output(i, l, r) takes frame i, scaled so that +/-1.0 is the codec's full scale (+/-VoltsFullScale) times Level.
+	// The int16 path (wrapper builds) multiplies by 32767 and clamps; the float path (SDK build) passes it on unclipped.
+	template<typename In, typename Out>
+	void run(In &&input, Out &&output, int frames) {
 		auto t0 = std::chrono::steady_clock::now();
 		take_ready();
 		if (!cur || !cur->player || !cur->player->is_loaded) {
-			std::memset(out, 0, sizeof(int16_t) * 2 * frames);
+			for (int i = 0; i < frames; i++)
+				output(i, 0.f, 0.f);
 			pulses.clear();
 			return;
 		}
 		auto &player = *cur->player;
-		const float gain = std::pow(10.f, level_db / 20.f) / VoltsFullScale * 32767.f;
+		const float gain = std::pow(10.f, level_db / 20.f) / VoltsFullScale;
 		const bool mono = cur->out1 && !cur->out2;
 		const bool mono_r = !cur->out1 && cur->out2;
 
@@ -623,8 +626,7 @@ struct Inst {
 				l = 0;
 			if (!std::isfinite(r))
 				r = 0;
-			out[2 * i] = (int16_t)std::clamp(l, -32768.f, 32767.f);
-			out[2 * i + 1] = (int16_t)std::clamp(r, -32768.f, 32767.f);
+			output(i, l, r);
 
 			if (++cv_count >= CvEvery) {
 				if (cv.mode() != CvPort::Off) {
@@ -1033,9 +1035,16 @@ static void e_set(void *p, const char *k, const char *v) {
 static int e_get(void *p, const char *k, char *buf, int len) {
 	return static_cast<Inst *>(p)->get_param(k, buf, len);
 }
+// int16 output, as before: full scale is 32767, clamped
+static auto s16_out(int16_t *out) {
+	return [out](int i, float l, float r) {
+		out[2 * i] = (int16_t)std::clamp(l * 32767.f, -32768.f, 32767.f);
+		out[2 * i + 1] = (int16_t)std::clamp(r * 32767.f, -32768.f, 32767.f);
+	};
+}
 static void e_render(void *p, int16_t *out, int frames) {
 	Meta4MPC::DenormalGuard g;
-	static_cast<Inst *>(p)->run([](int, float &l, float &r) { l = r = 0; }, out, frames);
+	static_cast<Inst *>(p)->run([](int, float &l, float &r) { l = r = 0; }, s16_out(out), frames);
 }
 static void e_process(void *p, const int16_t *in, int16_t *out, int frames) {
 	Meta4MPC::DenormalGuard g;
@@ -1044,7 +1053,32 @@ static void e_process(void *p, const int16_t *in, int16_t *out, int frames) {
 			l = in[2 * i] * (1.f / 32768.f);
 			r = in[2 * i + 1] * (1.f / 32768.f);
 		},
-		out,
+		s16_out(out),
+		frames);
+}
+
+// Float paths for the SDK build (src/sdk_vst.cc): planar float, no 16-bit step and no clipping. The scale is the int16
+// path's divided by 32768 (the old wrapper's int16 -> float step), so levels below full scale are unchanged.
+extern "C" void meta4_render_f(void *p, float *outl, float *outr, int frames) {
+	Meta4MPC::DenormalGuard g;
+	static_cast<Inst *>(p)->run([](int, float &l, float &r) { l = r = 0; },
+								[outl, outr](int i, float l, float r) {
+									outl[i] = l * (32767.f / 32768.f);
+									outr[i] = r * (32767.f / 32768.f);
+								},
+								frames);
+}
+extern "C" void meta4_process_f(void *p, const float *inl, const float *inr, float *outl, float *outr, int frames) {
+	Meta4MPC::DenormalGuard g;
+	static_cast<Inst *>(p)->run(
+		[inl, inr](int i, float &l, float &r) {
+			l = inl[i];
+			r = inr[i];
+		},
+		[outl, outr](int i, float l, float r) {
+			outl[i] = l * (32767.f / 32768.f);
+			outr[i] = r * (32767.f / 32768.f);
+		},
 		frames);
 }
 static void e_song_pos(void *p, double ppq, double bpm, int playing, int frames) {
