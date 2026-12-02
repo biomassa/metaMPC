@@ -4,7 +4,7 @@
 
 Host: macOS (native build).
 
-- **Engine** (`test/test_engine.cc`): PASSED (0 failures). All 24 factory patches load with no missing module. Each plays 3 s with notes and the host transport running (MIDI clock). The output is finite, with no DC offset. Every page is selected and every knob on it is moved (names and value texts are present). Tabs select pages. State round trip: patch, page, a changed knob and the level come back on a new instance. Wi-Fi: an upload made as the VCV hub makes it (POST /action, FlatBuffers UploadPatch) is saved into `<drive>/metaMPC/`, answered with a success result, and loaded.
+- **Engine** (`test/test_engine.cc`): PASSED (0 failures). All 23 factory patches load with no missing module. Each plays 3 s with notes and the host transport running (MIDI clock). The output is finite, with no DC offset. Every page is selected and every knob on it is moved (names and value texts are present). Tabs select pages. State round trip: patch, page, a changed knob and the level come back on a new instance. Wi-Fi: an upload made as the VCV hub makes it (POST /action, FlatBuffers UploadPatch) is saved into `<drive>/metaMPC/`, answered with a success result, and loaded.
 - **SDK host simulator** (`host_sim test`, metaMPC and metaMPC FX): load, MPC load sequence, prepare, block sizes 32 and 512, parameter sweep, invalid chunk data, no NaN/Inf, no denormals: PASS. uid `mtmd` / `mtfx`, 37 parameters, 0 programs, chunks. Silence and a state round-trip FAIL on Page and Patch: see `knownIssues.md`.
 
 ## Comparison with the mpc-vst-plugins wrapper build (offline)

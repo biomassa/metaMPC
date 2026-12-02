@@ -6,7 +6,7 @@ The MPC sends no MIDI to effect plugins (MPC Plugin SDK documentation). In metaM
 
 ## Levels above 0 dBFS
 
-The audio is not clipped. Some factory patches go above 0 dBFS: Djembe4verb peaks at +13.1 dBFS in an offline test. Set the track level on the MPC.
+The audio is not clipped. A patch can go above 0 dBFS. In a 3 s offline test with notes, the factory patches stay below 0 dBFS (the highest is Orcas_Heart_Octo_Djembe at -0.2 dBFS). Your own patches can go higher. Set the track level on the MPC.
 
 ## MIDI modules hear all instances
 

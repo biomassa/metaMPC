@@ -16,11 +16,11 @@
 
 ## Credits
 
-metaMPC is a modified version of **Meta4MPCXXL** by **L'Cronx** ([github.com/sunskiefer/Meta4MPCXXL](https://github.com/sunskiefer/Meta4MPCXXL), GPL-3.0). L'Cronx made the plugin: the engine around the patch player, the Q-Link pages, the patch library, Wi-Fi Receive, CV Out, MIDI to the hub inputs, the skin layout, the build tools and the factory patch set. The git history of this repository keeps L'Cronx's commits.
+metaMPC is a modified version of **Meta4MPCXXL** by **L'Cronx** ([github.com/sunskiefer/Meta4MPCXXL](https://github.com/sunskiefer/Meta4MPCXXL), GPL-3.0). L'Cronx made the plugin: the engine around the patch player, the Q-Link pages, the patch library, Wi-Fi Receive, CV Out, MIDI to the hub inputs, the skin layout and the build tools. The git history of this repository keeps L'Cronx's commits.
 
 The sound comes from the work of these people and companies:
 
-- **4ms Company**: the MetaModule firmware's patch player, the 4ms core modules, the patch file reader and the VCV Rack interface layer ([github.com/4ms/metamodule](https://github.com/4ms/metamodule), GPL-3.0). Also the FlatBuffers schema of the VCV hub's Wi-Fi upload ([github.com/4ms/4ms-vcv](https://github.com/4ms/4ms-vcv), GPL-3.0). Details: `third_party/metamodule/VENDORED.md`.
+- **4ms Company**: the MetaModule firmware's patch player, the 4ms core modules, the patch file reader and the VCV Rack interface layer ([github.com/4ms/metamodule](https://github.com/4ms/metamodule), GPL-3.0). The 23 factory patches are 4ms's default MetaModule patches (`patches/default` in 4ms/metamodule, unchanged). Also the FlatBuffers schema of the VCV hub's Wi-Fi upload ([github.com/4ms/4ms-vcv](https://github.com/4ms/4ms-vcv), GPL-3.0). Details: `third_party/metamodule/VENDORED.md`.
 - **The module makers** whose modules are built in, through 4ms's ports: Befaco, Mutable Instruments (AudibleInstruments), HetrickCV, Nonlinear Circuits, Valley, eightfold and VCV (core modules). Each has its licence file in `third_party/metamodule/firmware/vcv_ports/`.
 - **sd88me**: [mpc-vst-plugins](https://github.com/sd88me/mpc-vst-plugins) (MIT). Its skin generator (`gen_vst.py`, `shadow_skin.py` and the force-shadow renderer) makes the screen skin. `src/sdk_vst.cc` is a C++ port of its VST2 wrapper (`vst2_wrap.c`). The copied files are in `third_party/mpc-vst-plugins/`, with their licence.
 - **inMusic Brands**: the MPC Plugin SDK headers `mpc_vst2_abi.h` and `mpc_resources.h` (MIT).
@@ -41,6 +41,7 @@ metaMPC is not affiliated with or endorsed by 4ms Company, L'Cronx or inMusic (A
 - FX: with host blocks other than 128 frames, the plugin reads each input sample before it writes the output sample at the same position.
 - New name, vendor (blackdingus) and plugin IDs (`mtmd`, `mtfx`). Projects saved with Meta4MPCXXL do not load metaMPC.
 - Rogan RB-67 style knobs (no skirt) replace the Davies 1900H style knobs.
+- The factory patch Djembe4verb is removed. Its output goes above 0 dBFS.
 
 All changes are in `CHANGELOG.md` and in the git history.
 

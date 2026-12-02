@@ -39,4 +39,5 @@ First version of metaMPC, a modified version of Meta4MPCXXL 0.1.2 by L'Cronx.
 
 ### Removed
 
+- The factory patch Djembe4verb (a 4ms default patch). Its output peaks at +13.1 dBFS. 23 factory patches remain.
 - The Force and Gen1 (armv7) builds, the mpc-vst-plugins wrapper build, the release script and the release workflow. They are in the git history.
