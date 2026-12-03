@@ -59,6 +59,16 @@ package() {   # package <dir> <library file> <library name in plugin.json>  (use
   "license": "GPL-3.0-or-later"
 }
 EOF
+  # metaMPC (the instrument) loads brand packs: kit.json tells metapack which kit builds packs that fit this build
+  if [ "$kind" = instrument ]; then
+    python3 - "$PKG/kit.json" "$(tr -d ' \n' < RELEASE)" "$(git rev-parse HEAD 2>/dev/null || echo unknown)" <<'PY'
+import json, sys
+k = json.load(open("kit/kit.json"))
+k["metampc_version"], k["metampc_commit"] = sys.argv[2], sys.argv[3]
+json.dump(k, open(sys.argv[1], "w"), indent=2)
+open(sys.argv[1], "a").write("\n")
+PY
+  fi
   echo "-> $PKG"
 }
 

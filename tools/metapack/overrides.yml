@@ -1,0 +1,26 @@
+# metapack overrides: per MetaModule brand, what the catalogue (metamodule.info/dl/plugins.yml) does not say.
+#   exclude: true        metapack does not offer the brand (notes: why)
+#   subdir: <folder>     the brand's folder in 4ms's metamodule-plugin-examples, if it is not the slug
+#   commit: <sha>        build this commit instead of the release tag
+#   cmake_flags: [...]   extra CMake arguments for the brand
+brands:
+  Battalion:
+    exclude: true
+    notes: no source code
+  StellareModular-CreativeSuite:
+    exclude: true
+    notes: no source code
+  StellareModular-TuringMachine:
+    exclude: true
+    notes: no source code
+  UnfilteredVolume1:
+    exclude: true
+    notes: no source code
+  UnfilteredVolume2:
+    exclude: true
+    notes: no source code
+  Bogaudio:
+    cmake_flags: ["-DCMAKE_CXX_FLAGS=-DMETAMODULE_BUILTIN"]
+    notes: its mutex-stub.hh defines std::mutex, which libc++ already has
+  VostokInstruments:
+    subdir: Vostok
