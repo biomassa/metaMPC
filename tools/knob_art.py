@@ -38,19 +38,20 @@ KNOBS = {
     51: ("#e8e8e8", "#a8a8a8", 45),   # 8 light grey
     50: ("#ffffff", "#bdbdbd", 44),   # SETUP page
     # Gen2 layout (layout.gen2.conf): 12 smaller knobs in the MetaModule hub's colours, A-F and again u-z
-    40: ("#e5352b", "#a8221a", 30),   # A / u red
-    39: ("#f2d11b", "#ad940c", 30),   # B / v yellow
-    38: ("#1fc3d6", "#138899", 30),   # C / w cyan
-    37: ("#e05aa0", "#a83a73", 30),   # D / x pink
-    36: ("#f5843a", "#b8561a", 30),   # E / y orange
-    35: ("#3fb04a", "#267a2f", 30),   # F / z green
-    # the hub's small knobs u-z on knob-set pages: 0.65 of the size
-    30: ("#e5352b", "#a8221a", 20),   # u red
-    29: ("#f2d11b", "#ad940c", 20),   # v yellow
-    28: ("#1fc3d6", "#138899", 20),   # w cyan
-    27: ("#e05aa0", "#a83a73", 20),   # x pink
-    26: ("#f5843a", "#b8561a", 20),   # y orange
-    25: ("#3fb04a", "#267a2f", 20),   # z green
+    # (face 34 px in strips of 90-100 px, 24 px in strips of 70-80 px; the radius picks the colour)
+    45: ("#e5352b", "#a8221a", 34),   # A / u red
+    44: ("#f2d11b", "#ad940c", 34),   # B / v yellow
+    43: ("#1fc3d6", "#138899", 34),   # C / w cyan
+    42: ("#e05aa0", "#a83a73", 34),   # D / x pink
+    41: ("#f5843a", "#b8561a", 34),   # E / y orange
+    40: ("#3fb04a", "#267a2f", 34),   # F / z green
+    # the hub's small knobs u-z on knob-set pages
+    35: ("#e5352b", "#a8221a", 24),   # u red
+    34: ("#f2d11b", "#ad940c", 24),   # v yellow
+    33: ("#1fc3d6", "#138899", 24),   # w cyan
+    32: ("#e05aa0", "#a83a73", 24),   # x pink
+    31: ("#f5843a", "#b8561a", 24),   # y orange
+    30: ("#3fb04a", "#267a2f", 24),   # z green
 }
 
 

@@ -28,7 +28,7 @@ First version of metaMPC, a modified version of Meta4MPCXXL 0.1.2 by L'Cronx.
 - New name: metaMPC and metaMPC FX (was Meta4MPCXXL and Meta4MPCXXL FX). New vendor: blackdingus (was L'Cronx). New plugin IDs: `mtmd` and `mtfx` (were `M4Pi` and `M4Pf`). Projects saved with Meta4MPCXXL do not load metaMPC.
 - The patch folder on each drive is `metaMPC` (was `Meta4MPCXXL`).
 - The audio is 32-bit float from the patch to the MPC. It is not clipped (was 16-bit, clipped at 0 dBFS).
-- Rogan RB-67 style knobs without a skirt: a fluted body in the slot's colour, a spun-aluminium cap and a black line (were Davies 1900H style knobs).
+- Rogan RB-67 style knobs without a skirt: a fluted body in the slot's colour, a spun-aluminium cap and a black line (were Davies 1900H style knobs). The PATCH page knobs have a 34 px face (12 big knobs) and a 24 px face (the small u-z knobs). All have the full 11-tick scale.
 - The plugin name on the panel is in Titillium Web SemiBold (was Saira Stencil One).
 - Browser tiles: the name in Helvetica Regular, and a band of six horizontal stripes at the bottom in the hub colours A-F (were the name in Saira Stencil One and a row of eight colour dots). The tiles are committed PNGs. `build_sdk.sh` does not draw them.
 - Helper threads (CV Out, the MetaModule task runner) sleep when they have no work (they woke every millisecond). On the MPC One G2 this saves about 2.4 % of one CPU core per instance.
