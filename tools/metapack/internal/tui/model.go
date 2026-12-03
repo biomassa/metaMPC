@@ -67,8 +67,9 @@ type Model struct {
 	opt Options
 	cfg cache.Config
 
-	brands []catalog.Brand
-	ov     overrides.File
+	brands  []catalog.Brand
+	builtin []catalog.Brand // the catalogue's built-in brands
+	ov      overrides.File
 
 	// MPC
 	connected bool
@@ -152,6 +153,7 @@ type startStepMsg string
 type startDoneMsg struct {
 	cfg     cache.Config
 	brands  []catalog.Brand
+	builtin []catalog.Brand
 	ov      overrides.File
 	notices []string
 	fatal   string
@@ -211,6 +213,7 @@ func (m Model) loadCmd() tea.Cmd {
 			d.fatal = err.Error()
 			return d
 		}
+		d.builtin, _ = catalog.LoadBuiltin(cp)
 		if overrides.Token() == "" {
 			d.notices = append(d.notices, `No GitHub token. Set GITHUB_TOKEN, or run "gh auth login".`)
 		}
@@ -428,4 +431,23 @@ func (m *Model) markedSlugs() []string {
 	}
 	sort.Slice(s, func(i, j int) bool { return strings.ToLower(s[i]) < strings.ToLower(s[j]) })
 	return s
+}
+
+// newerBuiltin lists the built-in brands that the MetaModule catalogue has newer than the metaMPC on the MPC: a newer
+// version, or more modules. Empty when metaMPC's kit.json has no built-in brand list (older metaMPC).
+func (m *Model) newerBuiltin() []string {
+	if !m.connected || m.mpcInfo.Builtin == nil {
+		return nil
+	}
+	var out []string
+	for _, b := range m.builtin {
+		ours, ok := m.mpcInfo.Builtin[b.Slug]
+		newer := !ok ||
+			(ours.Version != "" && pipeline.Newer(b.Ver(), ours.Version)) ||
+			b.NumModules > ours.Modules
+		if newer {
+			out = append(out, strings.TrimSpace(b.Slug+" "+b.Ver()))
+		}
+	}
+	return out
 }

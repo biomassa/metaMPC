@@ -36,7 +36,11 @@ EXTRA_FILES = ("firmware/src/gui/elements/state_names.hh", "firmware/src/core_m4
                "firmware/metamodule-plugin-sdk/rack-interface/dep/include/speex/speexdsp_config_types.h",
                "firmware/src/fs/dir_entry_kind.hh", "firmware/src/fs/volumes.hh", "simulator/src/host_file_io.hh",
                # the plugin API symbol list: metaMPC exports these to brand packs (tools/export_list.py)
-               "firmware/metamodule-plugin-sdk/api-symbols.txt")
+               "firmware/metamodule-plugin-sdk/api-symbols.txt",
+               # the built-in brands' versions: build_sdk.sh writes them into kit.json (metapack compares them)
+               "firmware/vcv_ports/AudibleInstruments/plugin.json", "firmware/vcv_ports/Befaco/plugin.json",
+               "firmware/vcv_ports/hetrickcv/plugin.json", "firmware/vcv_ports/nonlinearcircuits/plugin.json",
+               "firmware/vcv_ports/eightfold/plugin.json", "firmware/vcv_ports/Valley/plugin.json")
 KEEP_FLAGS = re.compile(r"^-(std=|D|include$|f(no-)?(fast-math|unsafe-math-optimizations|strict-aliasing))")
 
 

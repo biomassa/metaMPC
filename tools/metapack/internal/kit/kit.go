@@ -26,6 +26,13 @@ type Info struct {
 	CPU              string `json:"cpu"`
 	MetaMPCVersion   string `json:"metampc_version,omitempty"`
 	MetaMPCCommit    string `json:"metampc_commit,omitempty"`
+	// brands built into metaMPC: module count, and version where 4ms's sources give one (none: an older metaMPC)
+	Builtin map[string]Builtin `json:"builtin,omitempty"`
+}
+
+type Builtin struct {
+	Version string `json:"version,omitempty"`
+	Modules int    `json:"modules"`
 }
 
 func Parse(b []byte) (Info, error) {

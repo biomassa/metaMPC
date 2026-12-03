@@ -36,6 +36,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 		m.cfg, m.brands, m.ov, m.notices = msg.cfg, msg.brands, msg.ov, msg.notices
+		m.builtin = msg.builtin
 		host := m.opt.MPC
 		if host == "" {
 			host = m.cfg.MPC

@@ -21,6 +21,10 @@ manifest. To re-vendor from a newer upstream: build its headless simulator once 
 Also from the same commit: `firmware/metamodule-plugin-sdk/api-symbols.txt`, the list of symbols a MetaModule plugin
 may use. `tools/export_list.py` makes metampc.so export these to brand packs.
 
+Also from the same commits: the `plugin.json` of each built-in brand in `firmware/vcv_ports` (AudibleInstruments, Befaco,
+hetrickcv, nonlinearcircuits, eightfold, Valley). `build_sdk.sh` writes their versions, with the module count of each
+built-in brand (`tools/builtin_info`), into `kit.json`. metapack compares them with the MetaModule catalogue.
+
 Also vendored, next to this folder:
 - `third_party/4ms-vcv/flat/all_generated.h`: the FlatBuffers schema of the hub's Wi-Fi upload, from
   https://github.com/4ms/4ms-vcv (GPL-3.0) commit `a60049a442a3a6ad7e3dae43dbc1b3b1ffd78abc`.

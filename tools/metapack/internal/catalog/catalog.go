@@ -61,6 +61,28 @@ func (b Brand) Monorepo() bool {
 
 type file struct {
 	External map[string]Brand `yaml:"external"`
+	Builtin  map[string]Brand `yaml:"builtin"`
+}
+
+// LoadBuiltin reads the "builtin" section: the brands built into the MetaModule firmware (and into metaMPC).
+func LoadBuiltin(path string) ([]Brand, error) {
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	var f file
+	if err := yaml.Unmarshal(b, &f); err != nil {
+		return nil, fmt.Errorf("%s: %w", path, err)
+	}
+	out := make([]Brand, 0, len(f.Builtin))
+	for k, v := range f.Builtin {
+		if v.Slug == "" {
+			v.Slug = k
+		}
+		out = append(out, v)
+	}
+	sort.Slice(out, func(i, j int) bool { return strings.ToLower(out[i].Slug) < strings.ToLower(out[j].Slug) })
+	return out, nil
 }
 
 // Fetch downloads the catalogue into dir/plugins.yml and returns its path. On a network error the copy from an

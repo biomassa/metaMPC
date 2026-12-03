@@ -11,6 +11,7 @@ All texts that metapack shows. Edit any line. Placeholders are in `{braces}`. No
 | Connected | `metapack   MPC {address}   metaMPC {version}   pack ABI {abi}` |
 | Offline | `metapack   OFFLINE   kit of metaMPC {version} (last seen)` |
 | Offline, no kit seen yet | `metapack   OFFLINE   no kit: connect to the MPC once` |
+| Connected, the catalogue has a built-in brand newer than metaMPC's (version or module count), added in yellow | `Newer in the MetaModule: {brand} {version}, .... metaMPC needs an update.` |
 
 ### List columns
 

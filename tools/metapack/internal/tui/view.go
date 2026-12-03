@@ -47,7 +47,11 @@ func (m Model) listHeight() int {
 
 func (m Model) header() string {
 	if m.connected {
-		return fmt.Sprintf("metapack   MPC %s   metaMPC %s   pack ABI %d", m.host, m.mpcInfo.MetaMPCVersion, m.mpcInfo.PackABI)
+		h := fmt.Sprintf("metapack   MPC %s   metaMPC %s   pack ABI %d", m.host, m.mpcInfo.MetaMPCVersion, m.mpcInfo.PackABI)
+		if nb := m.newerBuiltin(); len(nb) > 0 {
+			h += "   " + stYellow.Render("Newer in the MetaModule: "+strings.Join(nb, ", ")+". metaMPC needs an update.")
+		}
+		return h
 	}
 	if m.haveKit || m.cfg.KitCommit != "" {
 		return fmt.Sprintf("metapack   OFFLINE   kit of metaMPC %s (last seen)", m.cfg.KitVersion)
