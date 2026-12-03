@@ -2,7 +2,8 @@
 # Offline host tests for metaMPC (run before anything goes to the MPC):
 #   1. test/test_engine.cc: every factory patch loaded, played (MIDI notes + host clock), every page and knob moved,
 #      state round trip, Wi-Fi upload as the VCV hub sends it;
-#   2. the MPC Plugin SDK's host simulator (host_sim) on the native builds of both plugins (./build_sdk.sh native).
+#   2. test/test_packs.cc: the status line and packs.log for brand packs that do not fit or fail to load;
+#   3. the MPC Plugin SDK's host simulator (host_sim) on the native builds of both plugins (./build_sdk.sh native).
 #      Known results, as with L'Cronx's wrapper build: silence (the note comes before the patch has loaded) and a
 #      state round-trip FAIL on Page and Patch (the engine restores them asynchronously). See knownIssues.md.
 # SDK=<path to the SDK checkout> (default ../..; host_sim is in $SDK/.sdk-tools).
@@ -16,6 +17,10 @@ mkdir -p build/test
 g++ -std=gnu++23 -O1 -g $INC -c test/test_engine.cc -o build/test/test_engine.o
 g++ -o build/test/test_engine build/test/test_engine.o $(cat build/host/engine_inst.txt) $OBJS -lpthread -ldl
 build/test/test_engine "$PWD"
+COMMIT=$(python3 -c 'import json; print(json.load(open("third_party/metamodule/manifest.json"))["commit"])')
+g++ -std=gnu++23 -O1 -g $INC -DMETAMPC_MM_COMMIT="\"$COMMIT\"" -c test/test_packs.cc -o build/test/test_packs.o
+g++ -o build/test/test_packs build/test/test_packs.o $(cat build/host/engine_inst.txt) $OBJS -lpthread -ldl
+build/test/test_packs "$PWD"
 
 SDK="${SDK:-$PWD/../..}"
 ./build_sdk.sh native

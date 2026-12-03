@@ -33,7 +33,9 @@ EXTRA_FILES = ("firmware/src/gui/elements/state_names.hh", "firmware/src/core_m4
                "firmware/src/audio/midi.hh",
                # included only on Linux (the aarch64 build), so a headless build on macOS does not list them
                "firmware/metamodule-plugin-sdk/rack-interface/dep/include/speex/speexdsp_config_types.h",
-               "firmware/src/fs/dir_entry_kind.hh", "firmware/src/fs/volumes.hh", "simulator/src/host_file_io.hh")
+               "firmware/src/fs/dir_entry_kind.hh", "firmware/src/fs/volumes.hh", "simulator/src/host_file_io.hh",
+               # the plugin API symbol list: metaMPC exports these to brand packs (tools/export_list.py)
+               "firmware/metamodule-plugin-sdk/api-symbols.txt")
 KEEP_FLAGS = re.compile(r"^-(std=|D|include$|f(no-)?(fast-math|unsafe-math-optimizations|strict-aliasing))")
 
 

@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <cctype>
 #include <dirent.h>
+#include <dlfcn.h>
 #include <cstdio>
 #include <cstdlib>
 #include <sys/stat.h>
@@ -140,6 +141,51 @@ std::string read_file(std::string const &path) {
 		s.append(buf, n);
 	fclose(f);
 	return s;
+}
+
+std::vector<std::string> list_dirs(std::string const &dir) {
+	std::vector<std::string> out;
+	DIR *d = opendir(dir.c_str());
+	if (!d)
+		return out;
+	while (auto *e = readdir(d)) {
+		if (e->d_name[0] == '.')
+			continue;
+		std::string full = dir + "/" + e->d_name;
+		struct stat st;
+		if (lstat(full.c_str(), &st) == 0 && S_ISDIR(st.st_mode))
+			out.emplace_back(e->d_name);
+	}
+	closedir(d);
+	std::sort(out.begin(), out.end());
+	return out;
+}
+
+bool file_exists(std::string const &path) {
+	struct stat st;
+	return stat(path.c_str(), &st) == 0 && S_ISREG(st.st_mode);
+}
+
+void *open_library(std::string const &path, std::string &err) {
+	dlerror();
+	void *h = dlopen(path.c_str(), RTLD_NOW | RTLD_LOCAL);
+	if (!h) {
+		const char *e = dlerror();
+		err = e ? e : "dlopen failed";
+	}
+	return h;
+}
+
+void *library_symbol(void *lib, const char *name) {
+	return lib ? dlsym(lib, name) : nullptr;
+}
+
+void write_text(std::string const &path, std::string const &text, bool append) {
+	FILE *f = fopen(path.c_str(), append ? "ab" : "wb");
+	if (!f)
+		return;
+	fwrite(text.data(), 1, text.size(), f);
+	fclose(f);
 }
 
 } // namespace MetaMPC

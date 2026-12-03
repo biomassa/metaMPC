@@ -43,4 +43,18 @@ struct Drive {
 // the drives to look on, sorted: the Gen2 internal drive first (when it exists), then those under media_root()
 std::vector<Drive> drives();
 
+// --- plain C library helpers for packs.cc (MetaModule's include dirs shadow dirent.h and dlfcn.h there)
+
+// names of the sub-folders of dir, sorted, without hidden ones and symlinks
+std::vector<std::string> list_dirs(std::string const &dir);
+
+bool file_exists(std::string const &path);
+
+// dlopen(RTLD_NOW | RTLD_LOCAL); on failure returns nullptr and puts dlerror() in err
+void *open_library(std::string const &path, std::string &err);
+void *library_symbol(void *lib, const char *name);
+
+// overwrite (append = false) or append to a text file; errors are ignored
+void write_text(std::string const &path, std::string const &text, bool append);
+
 } // namespace MetaMPC

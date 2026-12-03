@@ -18,6 +18,9 @@ build's `compile_commands.json` and the headers from ninja's dependency log, kee
 manifest. To re-vendor from a newer upstream: build its headless simulator once with
 `cmake --preset headless -DCMAKE_EXPORT_COMPILE_COMMANDS=ON`, run the script, and diff.
 
+Also from the same commit: `firmware/metamodule-plugin-sdk/api-symbols.txt`, the list of symbols a MetaModule plugin
+may use. `tools/export_list.py` makes metampc.so export these to brand packs.
+
 Also vendored, next to this folder:
 - `third_party/4ms-vcv/flat/all_generated.h`: the FlatBuffers schema of the hub's Wi-Fi upload, from
   https://github.com/4ms/4ms-vcv (GPL-3.0) commit `a60049a442a3a6ad7e3dae43dbc1b3b1ffd78abc`.

@@ -21,7 +21,7 @@ import sys
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 MM = "third_party/metamodule"
-ENGINE_SOURCES = ["src/pages.cc"]
+ENGINE_SOURCES = ["src/pages.cc", "src/packs.cc"]
 # metaMPC sources that use only the C library and POSIX: compiled WITHOUT MetaModule's include dirs, whose plugin
 # SDK has its own dirent.h/stdio replacements for the hardware (they shadowed opendir() and the library came up empty).
 PLAIN_SOURCES = ["src/library.cc", "src/cv_port.cc", "src/wifi.cc"]
@@ -46,7 +46,10 @@ TARGETS = {
     "aarch64": {
         "cc": ZIG + ["cc", "-target", "aarch64-linux-gnu.2.31", "-mcpu=cortex_a55"],
         "cxx": ZIG + ["c++", "-target", "aarch64-linux-gnu.2.31", "-mcpu=cortex_a55"],
-        "common": ["-fPIC", "-fvisibility=hidden", "-fvisibility-inlines-hidden", "-ffunction-sections",
+        # default symbol visibility (no -fvisibility=hidden): metampc.so exports the 4ms plugin API to brand packs
+        # (tools/export_list.py), and a version script cannot export hidden symbols. -fno-semantic-interposition
+        # keeps calls inside metaMPC direct, as -Bsymbolic does at link time.
+        "common": ["-fPIC", "-fno-semantic-interposition", "-ffunction-sections",
                    "-fdata-sections", "-w", "-ffp-contract=off", "-U__ARM_FEATURE_DSP"],
         # metaMPC's own sources only: the Gen2 layout shows 12 knob slots per page (layout.gen2.conf)
         "engine_defines": ["-DMETAMPC_SLOTS=12"],
@@ -120,12 +123,15 @@ def main():
                ["-I" + os.environ.get("MPC_VST", "third_party/mpc-vst-plugins") + "/wrapper"]
         flags = [fix_flag(f) for f in tmpl["flags"] if not f.startswith(("-ffast-math", "-funsafe"))]
         flags += tc.get("engine_defines", []) + [f for f in os.environ.get("ENGINE_DEFINES", "").split() if f]
+        # packs.cc checks a pack's pack.json against the vendored 4ms commit
+        flags += ['-DMETAMPC_MM_COMMIT="%s"' % man["commit"]]
         jobs_list.append((s + ("@" + v if "@" in s0 else ""), "c++", flags + extra, incs))
 
     def compile_one(job):
         path, lang, flags, incs = job
-        # the object name carries a hash of the source AND its flags, so a flag change rebuilds it
-        h = hashlib.sha1((path + " " + " ".join(flags + incs)).encode()).hexdigest()[:8]
+        # the object name carries a hash of the source AND its flags (the target's common flags too), so a flag
+        # change rebuilds it
+        h = hashlib.sha1((path + " " + " ".join(tc["common"] + flags + incs)).encode()).hexdigest()[:8]
         path = path.split("@")[0]
         obj = os.path.join(out, "%s_%s.o" % (os.path.basename(path).replace(".", "_"), h))
         dep = obj[:-2] + ".d"

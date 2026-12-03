@@ -12,6 +12,7 @@ extern "C" {
 }
 #include "cv_port.hh"
 #include "library.hh"
+#include "packs.hh"
 #include "pages.hh"
 #include "wifi.hh"
 
@@ -75,6 +76,8 @@ void register_modules() {
 		builtin_plugins = new std::list<rack::plugin::Plugin>;
 		load_internal_plugins(*builtin_plugins);
 		load_ext_builtin_plugins(*builtin_plugins);
+		if (!IsFx)
+			packs_scan(); // metaMPC FX plays the built-in brands only
 	});
 }
 
@@ -88,7 +91,8 @@ struct Loaded {
 	int index = -1;
 	bool forced = false; // loaded by a state restore or a Wi-Fi upload, not by the host's "patch" value
 	bool out1 = false, out2 = false;
-	unsigned modules = 0, missing = 0;
+	unsigned modules = 0;
+	std::string problems; // packs and modules that are missing, for the status line; empty when all are there
 	std::vector<StaticParam> file_values; // the patch file's own values, to save only what was changed
 
 	~Loaded() {
@@ -226,6 +230,12 @@ struct Inst {
 		if (L->pd.patch_name.length() == 0)
 			L->pd.patch_name.copy(e.label);
 
+		// pack loading registers modules, and other instances may be loading a patch at the same time
+		std::lock_guard<std::mutex> fg{factory_mutex()};
+		std::vector<std::string> slugs;
+		for (auto &sl : L->pd.module_slugs)
+			slugs.emplace_back(std::string_view{sl});
+		packs_prepare(slugs);
 		auto player = std::make_unique<PatchPlayer>();
 		player->set_samplerate(SampleRate);
 		auto res = player->load_patch(L->pd);
@@ -246,9 +256,13 @@ struct Inst {
 				L->out2 = true;
 		}
 		L->modules = (unsigned)L->pd.module_slugs.size() - 1;
-		for (unsigned i = 1; i < L->pd.module_slugs.size(); i++)
-			if (!ModuleFactory::isValidSlug(L->pd.module_slugs[i]))
-				L->missing++;
+		if (IsFx) { // no packs here: every module that is not built in is just missing, as before packs
+			PackProblems pp;
+			for (unsigned i = 1; i < L->pd.module_slugs.size(); i++)
+				pp.missing += !ModuleFactory::isValidSlug(L->pd.module_slugs[i]);
+			L->problems = problems_text(pp);
+		} else
+			L->problems = problems_text(packs_problems(slugs));
 		L->file_values = L->pd.static_knobs;
 		L->player = std::move(player);
 		L->pages.build(L->pd, *L->player);
@@ -772,14 +786,9 @@ struct Inst {
 			return "";
 		if (!cur->player)
 			return cur->note;
-		char b[96];
 		const char *cvs = cv.mode() == CvPort::Off ? "CV OFF" : cv.port_open() ? "CV PORT ON" : "CV PORT ...";
-		if (cur->missing)
-			std::snprintf(b, sizeof b, "%u MODULE%s MISSING   CPU %d%%   %s", cur->missing, cur->missing > 1 ? "S" : "",
-						  (int)std::lround(cpu), cvs);
-		else
-			std::snprintf(b, sizeof b, "%u MODULES   CPU %d%%   %s", cur->modules, (int)std::lround(cpu), cvs);
-		return b;
+		std::string head = cur->problems.empty() ? std::to_string(cur->modules) + " MODULES" : cur->problems;
+		return head + "   CPU " + std::to_string((int)std::lround(cpu)) + "%   " + cvs;
 	}
 
 	int out_str(char *buf, int len, std::string const &s) {

@@ -9,6 +9,22 @@ The history before 0.1.0 is the history of Meta4MPCXXL by L'Cronx. It is in the 
 
 ## [Unreleased]
 
+### Added
+
+- Brand packs (metaMPC only): metaMPC loads more module brands from `/storage/metaMPC/packs/<Brand>/` (`<Brand>.so` and `pack.json`). It reads each `pack.json` when the MPC app starts. It loads a pack only when a patch uses one of its modules. A loaded pack stays in memory until the MPC app stops.
+- The status line names the packs that a patch needs: `PACK X FAILED TO LOAD`, `PACK X DOES NOT FIT`, `NEEDS PACK X`. These come before `N MODULES MISSING`, joined with ` + `.
+- metaMPC writes `/storage/metaMPC/packs/packs.log` at each start of the MPC app. The log shows the packs found, loaded, not fitting and failed, with the reason.
+- `tools/export_list.py`: makes the list of 4ms plugin API symbols that metampc.so exports to packs.
+- Offline test `test/test_packs.cc`: status line and log for packs that do not fit or do not load.
+
+### Changed
+
+- The Gen2 engine is compiled with default symbol visibility. metampc.so exports the 4ms plugin API, has the soname `metampc.so` and is linked with `-Bsymbolic`. metaMPC FX still exports only `VSTPluginMain`. CPU on the MPC One G2 is the same as 0.1.0 within the measurement noise.
+
+### Fixed
+
+- `tools/build_engine.py`: a change to the target's common compiler flags did not rebuild the objects.
+
 ## [0.1.0] - 2026-12-03
 
 First version of metaMPC, a modified version of Meta4MPCXXL 0.1.2 by L'Cronx.

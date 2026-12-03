@@ -82,7 +82,16 @@ rm -rf build/package-sdk
 for p in "${PLUGINS[@]}"; do
   IFS=: read -r name gdir var uid kind ins lib <<<"$p"
   $ZIG c++ "${TGT[@]}" "${CXXFLAGS_COMMON[@]}" -I"$gdir/build" -ffunction-sections -fdata-sections -c src/sdk_vst.cc -o "build/sdk/sdk_vst_${var}_aarch64.o"
-  $ZIG c++ "${TGT[@]}" -shared -fPIC -Wl,--no-undefined -Wl,--version-script=build/sdk/exports.map -Wl,--gc-sections -Wl,-s \
+  # metaMPC (the instrument) loads brand packs: it exports the 4ms plugin API to them (tools/export_list.py), under the
+  # soname the packs name as DT_NEEDED, and binds its own references to its own copies (-Bsymbolic). metaMPC FX
+  # loads no packs and exports only VSTPluginMain.
+  MAP=build/sdk/exports.map LINK_EXTRA=()
+  if [ "$var" = inst ]; then
+    MAP=build/sdk/exports_inst.map
+    python3 tools/export_list.py "$MAP" @build/aarch64/objects.txt @"build/aarch64/engine_$var.txt"
+    LINK_EXTRA=(-Wl,-soname,"$lib.so" -Wl,-Bsymbolic)
+  fi
+  $ZIG c++ "${TGT[@]}" -shared -fPIC -Wl,--no-undefined -Wl,--version-script="$MAP" -Wl,--gc-sections -Wl,-s ${LINK_EXTRA[@]+"${LINK_EXTRA[@]}"} \
     $(cat build/aarch64/objects.txt) $(cat "build/aarch64/engine_$var.txt") "build/sdk/sdk_vst_${var}_aarch64.o" -lm -ldl -lpthread \
     -o "build/sdk/$lib.so"
   package build/package-sdk "build/sdk/$lib.so" "$lib.so"
