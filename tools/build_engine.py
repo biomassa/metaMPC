@@ -95,6 +95,12 @@ def main():
     out = os.path.join("build", target, "obj")
 
     tmpl = next(u for u in man["units"] if u["src"] == TEMPLATE_UNIT)
+    # kit/kit.json holds the pack ABI number; its 4ms commit must be the vendored one, or packs built with the kit
+    # would not fit this metaMPC
+    kit = json.load(open(os.path.join(ROOT, "kit", "kit.json")))
+    if kit["metamodule_commit"] != man["commit"]:
+        sys.exit("build_engine: kit/kit.json metamodule_commit %s is not the vendored commit %s"
+                 % (kit["metamodule_commit"], man["commit"]))
 
     jobs_list = []
     for u in ([] if "--engine-only" in sys.argv else man["units"]):
@@ -123,8 +129,8 @@ def main():
                ["-I" + os.environ.get("MPC_VST", "third_party/mpc-vst-plugins") + "/wrapper"]
         flags = [fix_flag(f) for f in tmpl["flags"] if not f.startswith(("-ffast-math", "-funsafe"))]
         flags += tc.get("engine_defines", []) + [f for f in os.environ.get("ENGINE_DEFINES", "").split() if f]
-        # packs.cc checks a pack's pack.json against the vendored 4ms commit
-        flags += ['-DMETAMPC_MM_COMMIT="%s"' % man["commit"]]
+        # packs.cc checks a pack's pack.json against the pack ABI and the 4ms commit of the brand-pack kit
+        flags += ['-DMETAMPC_MM_COMMIT="%s"' % man["commit"], "-DMETAMPC_PACK_ABI=%d" % kit["pack_abi"]]
         jobs_list.append((s + ("@" + v if "@" in s0 else ""), "c++", flags + extra, incs))
 
     def compile_one(job):

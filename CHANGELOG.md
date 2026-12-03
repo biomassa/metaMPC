@@ -15,10 +15,16 @@ The history before 0.1.0 is the history of Meta4MPCXXL by L'Cronx. It is in the 
 - The status line names the packs that a patch needs: `PACK X FAILED TO LOAD`, `PACK X DOES NOT FIT`, `NEEDS PACK X`. These come before `N MODULES MISSING`, joined with ` + `.
 - metaMPC writes `/storage/metaMPC/packs/packs.log` at each start of the MPC app. The log shows the packs found, loaded, not fitting and failed, with the reason.
 - `tools/export_list.py`: makes the list of 4ms plugin API symbols that metampc.so exports to packs.
-- Offline test `test/test_packs.cc`: status line and log for packs that do not fit or do not load.
+- Offline test `test/test_packs.cc`: status line and log for packs that do not fit or do not load, and the file path rules.
+- `kit/`: the brand-pack kit. It builds a MetaModule brand from its own source as a pack for metaMPC (Zig, aarch64, 4ms plugin SDK headers, a link stub of metampc.so). See `kit/README.md`.
+- `tools/make_stub.py`: makes the link stub `kit/lib/metampc.so`. `build_sdk.sh` runs it.
+- A brand pack finds its own files in its pack folder (`asset::plugin()`).
+- A brand writes its own files (`asset::user()`) to `/storage/metaMPC/userFiles/<Brand>/`.
+- A module looks for its samples in the folder of the patch file, as on the MetaModule. A path on a drive of the MPC is used as it is.
 
 ### Changed
 
+- The pack ABI number is in `kit/kit.json`. The build stops if the 4ms commit in `kit/kit.json` is not the vendored commit.
 - The Gen2 engine is compiled with default symbol visibility. metampc.so exports the 4ms plugin API, has the soname `metampc.so` and is linked with `-Bsymbolic`. metaMPC FX still exports only `VSTPluginMain`. CPU on the MPC One G2 is the same as 0.1.0 within the measurement noise.
 
 ### Fixed

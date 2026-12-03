@@ -34,6 +34,13 @@ No vendored file is edited. Differences from 4ms's build:
 1. `simulator/stubs/async_thread_control.cc` is replaced by `src/replaced/async_thread_control.cc` (same API):
    fixed task slots that never move, a lock around create/destroy, a reference-counted runner thread. Several plugin
    instances load and unload patches concurrently inside MPC, which the simulator stub was not written for.
+   Also replaced, for brand packs (`src/packs.cc`) and the MPC's folders:
+   - `firmware/vcv_plugin/export/src/asset.cc` by `src/replaced/asset.cc`: `asset::plugin()` of a brand pack gives the
+     full path into its pack folder; `asset::user()` gives `<internal drive>/metaMPC/userFiles/<Brand>/`.
+   - `simulator/src/headless/gui_stubs.cc` by `src/replaced/gui_stubs.cc`: the patch's path and folder are those of the
+     patch file being loaded (headless: none).
+   - `simulator/hardware_support/filesystem_helpers.cc` by `src/replaced/filesystem_helpers.cc`: a path on a drive of
+     the MPC is used as it is; any other sample path is looked up next to the patch.
 2. Built with `LOG_LEVEL=1` (errors only) instead of 4 (debug), on every unit.
 3. On the Force (armv7): `-mcpu=cortex_a17` (NEON) and `-U__ARM_FEATURE_DSP`, so CMSIS-DSP takes its plain C paths
    (the ones 4ms's x86 simulator runs); its DSP-extension paths need CMSIS-Core intrinsics that are not part of

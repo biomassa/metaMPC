@@ -1,0 +1,13 @@
+# metaMPC brand-pack kit: CMake toolchain for MPC OS Gen2 (aarch64 Linux, glibc 2.31) with Zig.
+# Set ZIG to the Zig command before running CMake and the build (default: zig on the PATH).
+set(CMAKE_SYSTEM_NAME Linux)
+set(CMAKE_SYSTEM_PROCESSOR aarch64)
+set(CMAKE_C_COMPILER ${CMAKE_CURRENT_LIST_DIR}/bin/zig-cc)
+set(CMAKE_CXX_COMPILER ${CMAKE_CURRENT_LIST_DIR}/bin/zig-c++)
+set(CMAKE_ASM_COMPILER ${CMAKE_CURRENT_LIST_DIR}/bin/zig-cc)
+set(CMAKE_AR ${CMAKE_CURRENT_LIST_DIR}/bin/zig-ar CACHE FILEPATH "" FORCE)
+set(CMAKE_RANLIB ${CMAKE_CURRENT_LIST_DIR}/bin/zig-ranlib CACHE FILEPATH "" FORCE)
+set(CMAKE_TRY_COMPILE_TARGET_TYPE STATIC_LIBRARY)
+set(CMAKE_FIND_ROOT_PATH_MODE_PROGRAM NEVER)
+set(CMAKE_FIND_ROOT_PATH_MODE_LIBRARY ONLY)
+set(CMAKE_FIND_ROOT_PATH_MODE_INCLUDE ONLY)

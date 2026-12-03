@@ -3,6 +3,7 @@
 #include <cctype>
 #include <dirent.h>
 #include <dlfcn.h>
+#include <mutex>
 #include <cstdio>
 #include <cstdlib>
 #include <sys/stat.h>
@@ -186,6 +187,40 @@ void write_text(std::string const &path, std::string const &text, bool append) {
 		return;
 	fwrite(text.data(), 1, text.size(), f);
 	fclose(f);
+}
+
+namespace
+{
+std::mutex patch_path_mx;
+std::string current_patch_path;
+} // namespace
+
+void set_patch_path(std::string const &path) {
+	std::lock_guard<std::mutex> g{patch_path_mx};
+	current_patch_path = path;
+}
+
+std::string patch_path() {
+	std::lock_guard<std::mutex> g{patch_path_mx};
+	return current_patch_path;
+}
+
+std::string patch_dir() {
+	auto p = patch_path();
+	auto slash = p.rfind('/');
+	return slash == std::string::npos ? std::string{"/"} : p.substr(0, slash == 0 ? 1 : slash);
+}
+
+std::string user_files_dir(std::string const &brand) {
+	std::string d = internal_root() + "/metaMPC";
+	mkdir(d.c_str(), 0755);
+	d += "/userFiles";
+	mkdir(d.c_str(), 0755);
+	if (!brand.empty()) {
+		d += "/" + brand;
+		mkdir(d.c_str(), 0755);
+	}
+	return d;
 }
 
 } // namespace MetaMPC

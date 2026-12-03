@@ -27,7 +27,8 @@ DEST = os.path.join(ROOT, "third_party", "metamodule")
 
 SKIP_SOURCES = ("simulator/src/headless/main-headless.cc", "simulator/src/headless/audio_files.cc")
 # Replaced by metaMPC's own versions (see third_party/metamodule/VENDORED.md)
-REPLACED = ("simulator/stubs/async_thread_control.cc",)
+REPLACED = ("simulator/stubs/async_thread_control.cc", "firmware/vcv_plugin/export/src/asset.cc",
+            "simulator/src/headless/gui_stubs.cc", "simulator/hardware_support/filesystem_helpers.cc")
 # Headers metaMPC's engine uses that the headless simulator itself did not include
 EXTRA_FILES = ("firmware/src/gui/elements/state_names.hh", "firmware/src/core_m4/midi_controls.hh",
                "firmware/src/audio/midi.hh",

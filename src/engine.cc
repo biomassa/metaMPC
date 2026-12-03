@@ -232,6 +232,7 @@ struct Inst {
 
 		// pack loading registers modules, and other instances may be loading a patch at the same time
 		std::lock_guard<std::mutex> fg{factory_mutex()};
+		set_patch_path(e.path); // modules look for their samples next to the patch (MetaModule::Patch::get_dir)
 		std::vector<std::string> slugs;
 		for (auto &sl : L->pd.module_slugs)
 			slugs.emplace_back(std::string_view{sl});

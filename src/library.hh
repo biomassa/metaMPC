@@ -57,4 +57,14 @@ void *library_symbol(void *lib, const char *name);
 // overwrite (append = false) or append to a text file; errors are ignored
 void write_text(std::string const &path, std::string const &text, bool append);
 
+// --- paths that MetaModule's file interface asks for (src/replaced/asset.cc, gui_stubs.cc, filesystem_helpers.cc)
+
+// the patch file being loaded (absolute), and its folder: a module looks for its samples there
+void set_patch_path(std::string const &path);
+std::string patch_path();
+std::string patch_dir();
+
+// <internal drive>/metaMPC/userFiles/<brand> (made if missing): where a brand keeps the files it writes (asset::user)
+std::string user_files_dir(std::string const &brand);
+
 } // namespace MetaMPC

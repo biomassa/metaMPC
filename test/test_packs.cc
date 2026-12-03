@@ -8,6 +8,7 @@
 // and the factory folder one patch that uses those brands, a brand with no pack (Venom), a module that its built-in
 // brand does not have, and a slug without a brand that no pack lists. Loading a pack that works is tested on the MPC
 // (the host build does not export the module API).
+// Also the path rules: samples are looked up next to the patch, brand files written to userFiles/<Brand>.
 extern "C" {
 #include "engine.h"
 }
@@ -15,7 +16,21 @@ extern "C" {
 #include <cstdio>
 #include <cstdlib>
 #include <string>
+#include <string_view>
+#include <sys/stat.h>
 #include <thread>
+
+// metaMPC's path rules (src/library.cc, src/replaced/filesystem_helpers.cc), linked from the engine objects
+namespace MetaModule::Filesystem
+{
+std::string translate_path_to_local(std::string_view path, std::string_view local_path, unsigned num_subdirs);
+}
+namespace MetaMPC
+{
+void set_patch_path(std::string const &path);
+std::string patch_dir();
+std::string user_files_dir(std::string const &brand);
+} // namespace MetaMPC
 
 static const mpc_engine_t *E;
 static int failures = 0;
@@ -108,6 +123,26 @@ int main(int argc, char **argv) {
 	CHECK(log.find("DOES NOT FIT Unfit: pack ABI 99, metaMPC needs 1") != std::string::npos, "log: Unfit line");
 	CHECK(log.find("found Broken: 2 modules") != std::string::npos, "log: Broken found line");
 	CHECK(log.find("FAILED Broken: ") != std::string::npos, "log: Broken failed line");
+
+	// samples: a path on an MPC drive stays; any other is looked up in the patch's folder
+	std::string st_root = t + "/storage";
+	MetaMPC::set_patch_path(st_root + "/metaMPC/Drums/Kit.yml");
+	std::string pd = MetaMPC::patch_dir();
+	CHECK(pd == st_root + "/metaMPC/Drums", "patch_dir is %s", pd.c_str());
+	auto tr = [&](const char *p) { return MetaModule::Filesystem::translate_path_to_local(p, pd, 0); };
+	CHECK(tr("sdc:/samples/kick.wav") == pd + "/kick.wav", "sdc path: %s", tr("sdc:/samples/kick.wav").c_str());
+	CHECK(tr("/Users/me/Samples/kick.wav") == pd + "/kick.wav", "computer path: %s",
+		  tr("/Users/me/Samples/kick.wav").c_str());
+	CHECK(tr("C:\\Samples\\kick.wav") == pd + "/kick.wav", "Windows path: %s", tr("C:\\Samples\\kick.wav").c_str());
+	std::string on_mpc = st_root + "/Samples/kick.wav";
+	CHECK(tr(on_mpc.c_str()) == on_mpc, "MPC path changed: %s", tr(on_mpc.c_str()).c_str());
+	std::string on_media = t + "/media/SD/kick.wav";
+	CHECK(tr(on_media.c_str()) == on_media, "media path changed: %s", tr(on_media.c_str()).c_str());
+	// brand files: <internal drive>/metaMPC/userFiles/<Brand>, made when asked for
+	std::string uf = MetaMPC::user_files_dir("Voxglitch");
+	struct stat sb;
+	CHECK(uf == st_root + "/metaMPC/userFiles/Voxglitch" && stat(uf.c_str(), &sb) == 0 && S_ISDIR(sb.st_mode),
+		  "userFiles: %s", uf.c_str());
 
 	printf("\n%s (%d failure%s)\n", failures ? "FAILED" : "PASSED", failures, failures == 1 ? "" : "s");
 	return failures ? 1 : 0;

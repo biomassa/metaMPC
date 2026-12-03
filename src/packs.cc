@@ -12,8 +12,8 @@
 #include <list>
 #include <map>
 
-#ifndef METAMPC_MM_COMMIT
-#error "METAMPC_MM_COMMIT (the vendored 4ms commit) must be defined by the build"
+#if !defined(METAMPC_MM_COMMIT) || !defined(METAMPC_PACK_ABI)
+#error "METAMPC_MM_COMMIT and METAMPC_PACK_ABI (from kit/kit.json) must be defined by the build"
 #endif
 
 // the MetaModule glue's global (vcv_ports/glue/plugin_instance.cc): the plugin a brand's init() registers its models in
@@ -136,7 +136,10 @@ void load(Pack &p) {
 	std::string err;
 	void *h = open_library(p.dir + "/" + p.slug + ".so", err);
 	using InitFn = void (*)(rack::plugin::Plugin *);
+	// extern "C" init() or C++ init(rack::plugin::Plugin *): the MetaModule loader takes either
 	auto init = (InitFn)library_symbol(h, "init");
+	if (!init)
+		init = (InitFn)library_symbol(h, "_Z4initPN4rack6plugin6PluginE");
 	if (!h || !init) {
 		p.state = State::Failed;
 		p.reason = h ? "no init() in " + p.slug + ".so" : err;

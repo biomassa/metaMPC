@@ -12,8 +12,9 @@
 namespace MetaMPC
 {
 
-// Raised when the module API that metampc.so exports to packs changes in a way that breaks built packs.
-constexpr int PackAbi = 1;
+// Raised when the module API that metampc.so exports to packs changes in a way that breaks built packs. The number is
+// in kit/kit.json (the build passes it as METAMPC_PACK_ABI), so metaMPC and the brand-pack kit always agree.
+constexpr int PackAbi = METAMPC_PACK_ABI;
 
 // Held while modules are registered (pack init) or created / looked up for a patch load, by every instance's worker.
 std::mutex &factory_mutex();

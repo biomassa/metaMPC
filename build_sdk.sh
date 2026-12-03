@@ -95,4 +95,6 @@ for p in "${PLUGINS[@]}"; do
     $(cat build/aarch64/objects.txt) $(cat "build/aarch64/engine_$var.txt") "build/sdk/sdk_vst_${var}_aarch64.o" -lm -ldl -lpthread \
     -o "build/sdk/$lib.so"
   package build/package-sdk "build/sdk/$lib.so" "$lib.so"
+  # the brand-pack kit links packs against a stub of metaMPC's exported API (kit/README.md)
+  if [ "$var" = inst ]; then ZIG="$ZIG" python3 tools/make_stub.py "build/sdk/$lib.so" kit/lib/metampc.so; fi
 done

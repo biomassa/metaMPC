@@ -1,0 +1,9 @@
+{
+  "pack_abi": 1,
+  "metamodule_commit": "3b7e404984227d6ea33a1a392b7d64edf4238d13",
+  "metamodule_plugin_sdk_commit": "5ab1c1728751a675d66401f02c5b6911b9f16f7e",
+  "cpputil_commit": "8ca2f6d07b826d7ce3bc7dcf66aca9d847b85ad1",
+  "zig": "0.17.1",
+  "target": "aarch64-linux-gnu.2.31",
+  "cpu": "cortex_a55"
+}
