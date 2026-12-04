@@ -18,6 +18,7 @@ The history before 0.1.0 is the history of Meta4MPCXXL by L'Cronx. It is in the 
 - Offline test `test/test_packs.cc`: status line and log for packs that do not fit or do not load, and the file path rules.
 - `kit/`: the brand-pack kit. It builds a MetaModule brand from its own source as a pack for metaMPC (Zig, aarch64, 4ms plugin SDK headers, a link stub of metampc.so). See `kit/README.md`.
 - `tools/make_stub.py`: makes the link stub `kit/lib/metampc.so`. `build_sdk.sh` runs it.
+- `tools/metapack`: builds MetaModule brands as brand packs and installs them on the MPC (macOS, Linux). See `tools/metapack/README.md`.
 - A brand pack finds its own files in its pack folder (`asset::plugin()`).
 - A brand writes its own files (`asset::user()`) to `/storage/metaMPC/userFiles/<Brand>/`.
 - A module looks for its samples in the folder of the patch file, as on the MetaModule. A path on a drive of the MPC is used as it is.

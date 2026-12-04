@@ -87,6 +87,10 @@ The plugin lists its factory patches and every `.yml` patch in a folder named **
 2. **USB from a computer.** Copy the files into the metaMPC folder. Then push **RESCAN** on the SETUP page.
 3. **SD card or USB drive** with a metaMPC folder on it. Then push RESCAN.
 
+## Brand packs (metaMPC only)
+
+metaMPC can play the modules of more MetaModule brands as brand packs. A pack is in `/storage/metaMPC/packs/<Brand>/`. metaMPC loads it when a patch uses one of its modules. `tools/metapack` builds and installs packs from the MetaModule catalogue on macOS and Linux: see [tools/metapack/README.md](tools/metapack/README.md).
+
 ## SETUP page
 
 The SETUP page has one row for each function:

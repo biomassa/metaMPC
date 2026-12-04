@@ -32,3 +32,4 @@ The SDK host simulator (`host_sim`) reports these results. Meta4MPCXXL's wrapper
 - Whether a value that metaMPC sets marks the project as changed.
 - Two or more instances at the same time.
 - The other Gen2 devices (MPC Live III, MPC XL, MPC Key 37 G2).
+- metapack on Linux.
