@@ -295,15 +295,25 @@ func cmdRack(args []string) {
 			info, err := kit.Parse(b)
 			packs, perr := dev.Packs()
 			if err == nil && perr == nil {
+				// VCV Rack slugs from the catalogue (Airwindows: Airwin2Rack); without a catalogue, the MetaModule slugs
+				vs := map[string]string{}
+				if cdir, err := cache.Sub("catalogue"); err == nil {
+					if cp, err := catalog.Fetch(cdir); err == nil {
+						brands, _ := catalog.Load(cp)
+						builtin, _ := catalog.LoadBuiltin(cp)
+						vs = catalog.VCVSlugs(brands, builtin)
+					}
+				}
+				vcv := func(s string) string { return firstNonEmpty(vs[strings.ToLower(s)], s) }
 				pm := map[string][]string{}
 				for _, p := range packs {
 					if p.Err == "" {
-						pm[firstNonEmpty(p.Slug, p.Folder)] = p.Modules
+						pm[vcv(firstNonEmpty(p.Slug, p.Folder))] = p.Modules
 					}
 				}
 				bm := map[string][]string{}
 				for s, b := range info.Builtin {
-					bm[s] = b.Slugs
+					bm[vcv(s)] = b.Slugs
 				}
 				r, err := rack.Sync(cfg.RackProfile, user, rack.Wants(pm, bm))
 				if err != nil {

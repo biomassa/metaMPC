@@ -19,6 +19,7 @@ const URL = "https://metamodule.info/dl/plugins.yml"
 // Brand is one entry of the "external" section: a brand that is not built into the MetaModule firmware.
 type Brand struct {
 	Slug       string `yaml:"Slug"`
+	VCVSlug    string `yaml:"VCVSlug"` // the brand's slug in VCV Rack (Airwindows: Airwin2Rack)
 	Name       string `yaml:"PluginName"`
 	License    string `yaml:"License"`
 	Author     string `yaml:"Author"`
@@ -38,6 +39,27 @@ func (b Brand) Ver() string {
 		return b.VCVVersion
 	}
 	return b.Version
+}
+
+// VCV is the brand's slug in VCV Rack: VCVSlug, else Slug.
+func (b Brand) VCV() string {
+	if b.VCVSlug != "" {
+		return b.VCVSlug
+	}
+	return b.Slug
+}
+
+// VCVSlugs maps the MetaModule slugs of brands (lower case) to their VCV Rack slugs, where the two differ.
+func VCVSlugs(lists ...[]Brand) map[string]string {
+	out := map[string]string{}
+	for _, l := range lists {
+		for _, b := range l {
+			if b.VCVSlug != "" && !strings.EqualFold(b.VCVSlug, b.Slug) {
+				out[strings.ToLower(b.Slug)] = b.VCVSlug
+			}
+		}
+	}
+	return out
 }
 
 // Tag is the release tag of the catalogue's download link ("Bogaudio-v2.4.0", "v2.3.0"), or "" without one.

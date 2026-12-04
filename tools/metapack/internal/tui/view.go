@@ -436,7 +436,7 @@ func (m Model) vcvLine(r row) string {
 	if r.inst != nil {
 		slug = packSlug(*r.inst)
 	}
-	if p, ok := m.rackIdx[strings.ToLower(slug)]; ok {
+	if p, ok := m.rackIdx[strings.ToLower(m.vcvSlug(slug))]; ok {
 		return fmt.Sprintf("VCV Rack    %s\n", p.Version)
 	}
 	return "VCV Rack    not installed\n"

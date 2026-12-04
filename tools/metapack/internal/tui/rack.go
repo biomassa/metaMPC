@@ -7,6 +7,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
+	"github.com/biomassa/metaMPC/tools/metapack/internal/catalog"
 	"github.com/biomassa/metaMPC/tools/metapack/internal/mpc"
 	"github.com/biomassa/metaMPC/tools/metapack/internal/rack"
 )
@@ -18,6 +19,14 @@ func packSlug(p mpc.Pack) string {
 		return p.Slug
 	}
 	return p.Folder
+}
+
+// vcvSlug is a brand's slug in VCV Rack (the catalogue's VCVSlug; Airwindows: Airwin2Rack).
+func (m *Model) vcvSlug(slug string) string {
+	if v, ok := catalog.VCVSlugs(m.brands, m.builtin)[strings.ToLower(slug)]; ok {
+		return v
+	}
+	return slug
 }
 
 // rackUser is VCV Rack's own user folder: the one the user typed, else where Rack puts it; "" if not found.
@@ -40,12 +49,12 @@ func (m *Model) rackWants() []rack.Want {
 	packs := map[string][]string{}
 	for _, p := range m.installed {
 		if p.Err == "" {
-			packs[packSlug(p)] = p.Modules
+			packs[m.vcvSlug(packSlug(p))] = p.Modules
 		}
 	}
 	builtin := map[string][]string{}
 	for s, b := range m.mpcInfo.Builtin {
-		builtin[s] = b.Slugs // nil when the metaMPC on the MPC has no module list: all modules show
+		builtin[m.vcvSlug(s)] = b.Slugs // nil when the metaMPC on the MPC has no module list: all modules show
 	}
 	return rack.Wants(packs, builtin)
 }

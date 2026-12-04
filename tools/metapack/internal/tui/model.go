@@ -398,7 +398,7 @@ func (m *Model) rowState(r row) (string, string) {
 			return fmt.Sprintf("update %s → %s", r.inst.Version, r.brand.Ver()), "yellow"
 		}
 		if m.rackIdx != nil {
-			p, ok := m.rackIdx[strings.ToLower(packSlug(*r.inst))]
+			p, ok := m.rackIdx[strings.ToLower(m.vcvSlug(packSlug(*r.inst)))]
 			switch {
 			case !ok:
 				return "installed, not in VCV", "vcv"
