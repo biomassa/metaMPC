@@ -39,4 +39,5 @@ The SDK host simulator (`host_sim`) reports these results. Meta4MPCXXL's wrapper
 - The other Gen2 devices (MPC Live III, MPC XL, MPC Key 37 G2).
 - metapack on Linux.
 - The Direct CV module on the MPC.
+- Direct CV at audio buffer sizes other than 128 frames.
 - The build of the metaMPC VCV plugin on Linux and on Intel Macs.

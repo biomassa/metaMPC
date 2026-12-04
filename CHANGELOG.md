@@ -22,7 +22,7 @@ The history before 0.1.0 is the history of Meta4MPCXXL by L'Cronx. It is in the 
 - A brand pack finds its own files in its pack folder (`asset::plugin()`).
 - A brand writes its own files (`asset::user()`) to `/storage/metaMPC/userFiles/<Brand>/`.
 - A module looks for its samples in the folder of the patch file, as on the MetaModule. A path on a drive of the MPC is used as it is.
-- Direct CV (metaMPC only): the CV OUT mode Direct sends the hub Out 3-8 to the CV outputs of the MPC through a CV track and paramBridge, without MIDI. At most one value each 2.9 ms for each output, only when it changed by 1 mV or more.
+- Direct CV (metaMPC only): the CV OUT mode Direct sends the hub Out 3-8 to the CV outputs of the MPC through a CV track and paramBridge, without MIDI. One round of values after each audio block, only for outputs that changed by 1 mV or more.
 - CV OUT page (metaMPC only): CV TRACK (AUTO or 1-32) with the track found, and for each output CV 1-8 a source (OFF, OUT 3-8) and a map (1:1, ±5, 0-10, ±10). New parameters at the end of the list: CV1 Source to CV8 Source, CV1 Map to CV8 Map, CV Track, CV Track Found. The project keeps the settings.
 - The VST2 layer (`src/sdk_vst.cc`) supports popup lists. A pick closes the list. A project restore closes all lists.
 - `tools/fx_variant.py`: makes the parameter list and the layout of metaMPC FX from those of metaMPC. `build_sdk.sh` runs it.

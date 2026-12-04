@@ -122,7 +122,7 @@ To use Direct CV:
 2. Add a CV track to the project (a project template with a CV track is easiest).
 3. On the SETUP page, set CV OUT to Direct.
 
-How it works: a CV track has the parameters "CV Out 1" to "CV Out 8". metaMPC sets them through paramBridge. The MPC writes the jacks once each 2.9 ms (128 samples at 44.1 kHz). metaMPC sends a value at most once each 2.9 ms for each output, and only when the value changed by 1 mV or more. An output that metaMPC does not drive (source OFF, another CV OUT mode, no patch) keeps its last value.
+How it works: a CV track has the parameters "CV Out 1" to "CV Out 8". metaMPC sets them through paramBridge. The MPC writes the jacks once each 2.9 ms (128 samples at 44.1 kHz). metaMPC sends the values once after each audio block of the MPC, and for each output only a value that changed by 1 mV or more. An output that metaMPC does not drive (source OFF, another CV OUT mode, no patch) keeps its last value.
 
 ### The Direct CV module (VCV Rack)
 

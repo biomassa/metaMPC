@@ -687,7 +687,7 @@ struct Inst {
 			}
 		}
 		if (!IsFx && direct.active()) {
-			// Direct CV: the value at the end of the block (the MPC writes the jacks once per 128-frame block)
+			// Direct CV: the values at the end of the block, then one send round (the MPC writes the jacks once per block)
 			for (unsigned k = 0; k < 6; k++)
 				cvv[k] = player.get_panel_output(2 + k);
 			direct.sample(cvv);
@@ -695,6 +695,7 @@ struct Inst {
 			for (unsigned o = 0; o < CvDirect::Outputs; o++)
 				dv[o] = cur->dcv_mask & (1u << o) ? player.modules[cur->dcv_from[o].module_id]->get_output(cur->dcv_from[o].jack_id) : 0.f;
 			direct.sample_inputs(dv, cur->dcv_mask);
+			direct.block_done();
 		}
 		pulses.clear();
 		drain_patch_midi_out();

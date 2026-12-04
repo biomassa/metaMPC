@@ -2,8 +2,9 @@
 //
 // A CV track's program has the parameters "CV Out 1" .. "CV Out 8" (MPC parameter ids 1417-1424, value 0..1 = 0..5 V
 // at the jack, measured on an MPC One G2). paramBridge (loaded in-process, /data/mpc-addins/paramBridge) sets them.
-// The MPC writes the jacks once per 128-frame block (2.9 ms at 44.1 kHz, measured), so a thread of this class's own
-// sends at most one value per output per 2.9 ms, and only when it moved 1 mV or more since the last value sent.
+// The MPC writes the jacks once per audio block (2.9 ms at 128 frames and 44.1 kHz, measured), so a thread of this
+// class's own sends one round after each audio block of metaMPC (block_done(), from the audio thread): for each output
+// only a value that moved 1 mV or more since the last value sent.
 // An output that is not driven (source OFF, mode not DIRECT, no patch) keeps its last value.
 //
 // Per output (CV Out 1-8): a source (Off, hub Out 3 .. Out 8) and a voltage map:
@@ -12,18 +13,37 @@
 //   0-10     0..10 V   -> 0..5 V
 //   +-10     -10..+10 V -> 0..5 V
 // The track: Auto (the first CV track of the project) or a track number; checked once per second.
-// The audio thread only stores the latest hub output values (sample()); it never calls paramBridge.
+// The audio thread only stores the latest hub output values (sample(), sample_inputs()) and wakes the thread
+// (block_done(): a futex wake on Linux, never blocking); it never calls paramBridge.
 //
 // A patch can also hold the VCV module "metaMPC:DirectCV" (vcv/ in this repository; it has no MetaModule module). A
 // cable into its In N drives CV Out N in place of the SOURCE setting, through CV Out N's map (sample_inputs()).
 #pragma once
 #include <atomic>
-#include <condition_variable>
-#include <mutex>
+#include <chrono>
 #include <thread>
 
 namespace MetaMPC
 {
+
+// A wake-up counter: post() from any thread, the audio thread included (it never blocks or allocates); one waiting
+// thread. wait_until() takes all posts at once.
+class Wake {
+public:
+	Wake();
+	~Wake();
+	Wake(const Wake &) = delete;
+	Wake &operator=(const Wake &) = delete;
+	void post();
+	// true: woken by post(); false: the time came first
+	bool wait_until(std::chrono::steady_clock::time_point t);
+
+private:
+	std::atomic<int> n_{0};
+#ifdef __APPLE__
+	void *sem_; // dispatch_semaphore_t (host tests)
+#endif
+};
 
 class CvDirect {
 public:
@@ -73,6 +93,11 @@ public:
 		return in_mask_.load(std::memory_order_relaxed);
 	}
 
+	// audio thread, at the end of each block while active(): the thread sends one round
+	void block_done() {
+		wake_.post();
+	}
+
 private:
 	std::atomic<float> volts_[Sources];
 	std::atomic<float> in_[Outputs];
@@ -83,8 +108,7 @@ private:
 	std::atomic<unsigned> settings_{0}; // bumped by every setting change: the thread sends every output afresh
 
 	std::thread thr_;
-	std::mutex mx_;
-	std::condition_variable wake_;
+	Wake wake_;
 	void start();
 	void notify();
 	void run();

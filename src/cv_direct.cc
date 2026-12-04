@@ -4,6 +4,15 @@
 #include <cstdlib>
 #include <cstring>
 #include <dlfcn.h>
+#ifdef __APPLE__
+#include <dispatch/dispatch.h>
+#else
+#include <climits>
+#include <ctime>
+#include <linux/futex.h>
+#include <sys/syscall.h>
+#include <unistd.h>
+#endif
 
 namespace MetaMPC
 {
@@ -55,11 +64,48 @@ float map_volts(float v, int map) {
 }
 
 constexpr float MinStep = 0.001f / 5.f; // 1 mV at the jack
-// one MPC audio block: 128 frames at 44.1 kHz
-constexpr auto Slot = std::chrono::nanoseconds(2902494);
 constexpr auto TrackCheck = std::chrono::seconds(1);
 
 } // namespace
+
+#ifdef __APPLE__
+Wake::Wake() : sem_(dispatch_semaphore_create(0)) {}
+Wake::~Wake() {
+	dispatch_release((dispatch_semaphore_t)sem_);
+}
+void Wake::post() {
+	dispatch_semaphore_signal((dispatch_semaphore_t)sem_);
+}
+bool Wake::wait_until(std::chrono::steady_clock::time_point t) {
+	auto ns = std::chrono::duration_cast<std::chrono::nanoseconds>(t - std::chrono::steady_clock::now()).count();
+	auto s = (dispatch_semaphore_t)sem_;
+	if (dispatch_semaphore_wait(s, dispatch_time(DISPATCH_TIME_NOW, ns > 0 ? ns : 0)) != 0)
+		return false;
+	while (dispatch_semaphore_wait(s, DISPATCH_TIME_NOW) == 0) {
+	} // take the other posts too
+	return true;
+}
+#else
+Wake::Wake() {}
+Wake::~Wake() {}
+// The futex is only called when the count was 0, that is when the thread may be asleep.
+void Wake::post() {
+	if (n_.fetch_add(1, std::memory_order_release) == 0)
+		syscall(SYS_futex, reinterpret_cast<int *>(&n_), FUTEX_WAKE_PRIVATE, 1, nullptr, nullptr, 0);
+}
+bool Wake::wait_until(std::chrono::steady_clock::time_point t) {
+	for (;;) {
+		if (n_.exchange(0, std::memory_order_acquire) > 0)
+			return true;
+		auto ns = std::chrono::duration_cast<std::chrono::nanoseconds>(t - std::chrono::steady_clock::now()).count();
+		if (ns <= 0)
+			return false;
+		timespec ts{(time_t)(ns / 1000000000), (long)(ns % 1000000000)};
+		// sleeps only while the count is still 0; the timeout is relative (CLOCK_MONOTONIC)
+		syscall(SYS_futex, reinterpret_cast<int *>(&n_), FUTEX_WAIT_PRIVATE, 0, &ts, nullptr, 0);
+	}
+}
+#endif
 
 CvDirect::CvDirect() {
 	for (int k = 0; k < Sources; k++)
@@ -79,8 +125,7 @@ CvDirect::~CvDirect() {
 }
 
 void CvDirect::notify() {
-	std::lock_guard<std::mutex> g{mx_};
-	wake_.notify_one();
+	wake_.post();
 }
 
 // The thread starts with the first switch to DIRECT (metaMPC FX and instances that never use DIRECT have none).
@@ -104,16 +149,20 @@ void CvDirect::set_source(int out, int src) {
 	if (out < 0 || out >= Outputs)
 		return;
 	src = src < 0 || src > Sources ? 0 : src;
-	if (src_[out].exchange(src) != src)
+	if (src_[out].exchange(src) != src) {
 		settings_.fetch_add(1);
+		notify(); // send at once, without waiting for an audio block
+	}
 }
 
 void CvDirect::set_map(int out, int m) {
 	if (out < 0 || out >= Outputs)
 		return;
 	m = m < 0 || m >= Maps ? 0 : m;
-	if (map_[out].exchange(m) != m)
+	if (map_[out].exchange(m) != m) {
 		settings_.fetch_add(1);
+		notify(); // send at once, without waiting for an audio block
+	}
 }
 
 void CvDirect::set_track(int t) {
@@ -130,19 +179,17 @@ void CvDirect::run() {
 	float last[Outputs];
 	unsigned seen = ~0u;
 	int checked_for = -1; // the CV TRACK setting the last check was for
-	auto next_check = clock::now(), next_slot = clock::now();
+	auto next_check = clock::now();
 	while (!quit_.load()) {
 		if (!active_.load()) {
 			found_.store(NotChecked);
 			checked_for = -1;
-			std::unique_lock<std::mutex> lk{mx_};
-			wake_.wait(lk, [this] { return quit_.load() || active_.load(); });
-			next_check = next_slot = clock::now();
+			wake_.wait_until(clock::now() + TrackCheck); // set_active(true) and the destructor post
+			next_check = clock::now();
 			continue;
 		}
-		auto now = clock::now();
 		const int want = track_.load();
-		if (now >= next_check || want != checked_for) {
+		if (clock::now() >= next_check || want != checked_for) {
 			// the track list: paramBridge may take up to about 1 s here after a project change
 			if (!pb)
 				pb = pb_load();
@@ -166,9 +213,6 @@ void CvDirect::run() {
 			found_.store(f);
 			checked_for = want;
 			next_check = clock::now() + TrackCheck;
-			now = clock::now();
-			if (next_slot < now)
-				next_slot = now;
 		}
 		const int t = found_.load();
 		if (t > 0) {
@@ -193,16 +237,11 @@ void CvDirect::run() {
 				if (last[o] >= 0.f && std::fabs(n - last[o]) < MinStep)
 					continue;
 				if (pb->set(t, PbInstProg, CvOutFirstId + o, n))
-					last[o] = n; // queue full: try again next slot
+					last[o] = n; // queue full: try again after the next block
 			}
 		}
-		next_slot += Slot;
-		if (next_slot < clock::now() - Slot * 4)
-			next_slot = clock::now(); // fell behind (track check, scheduling): do not catch up in a burst
-		std::unique_lock<std::mutex> lk{mx_};
-		wake_.wait_until(lk, next_slot, [this, want] {
-			return quit_.load() || !active_.load() || track_.load() != want;
-		});
+		// the next audio block (block_done()), a setting change (notify()) or the next track check
+		wake_.wait_until(next_check);
 	}
 }
 

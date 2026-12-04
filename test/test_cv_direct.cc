@@ -1,8 +1,9 @@
 // test_cv_direct.cc: Direct CV (src/cv_direct.cc) against test/fake_param_bridge.cc. run_tests.sh builds a copy of
 // cv_direct.cc that loads the fake library in place of /data/mpc-addins/paramBridge/param_bridge.so.
 // Checks: nothing sent while inactive; AUTO finds the CV track; values, ids and the program; the 1 mV threshold; the
-// four maps; a setting change sends again; at most one value per 2.9 ms slot; source OFF holds; a track number that is
-// not a CV track sends nothing; AUTO follows the CV track within 1 s; inactive again sends nothing.
+// four maps; a setting change sends again; a new value goes out only after an audio block (block_done()), one round
+// per block; source OFF holds; a track number that is not a CV track sends nothing; AUTO follows the CV track within
+// 1 s; inactive again sends nothing.
 #include "cv_direct.hh"
 #include <cstdio>
 #include <thread>
@@ -36,9 +37,11 @@ int main(int, char **argv){
   rec->clear();
   std::this_thread::sleep_for(100ms);
   CHECK(rec->empty(), "steady values: nothing more sent (%zu)", rec->size());
-  float v2[6]={1.0005f,2,3,4,5,-1}; d.sample(v2); std::this_thread::sleep_for(20ms);
+  float v2[6]={1.0005f,2,3,4,5,-1}; d.sample(v2); d.block_done(); std::this_thread::sleep_for(20ms);
   CHECK(rec->empty(), "0.5 mV change: not sent");
-  float v3[6]={1.0012f,2,3,4,5,-1}; d.sample(v3); std::this_thread::sleep_for(20ms);
+  float v3[6]={1.0012f,2,3,4,5,-1}; d.sample(v3); std::this_thread::sleep_for(50ms);
+  CHECK(rec->empty(), "no audio block: the new value is not sent yet (%zu)", rec->size());
+  d.block_done(); std::this_thread::sleep_for(20ms);
   CHECK(rec->size()==1 && (*rec)[0].id==1417, "1.2 mV change: one value (%zu)", rec->size());
   rec->clear();
   // maps
@@ -47,33 +50,32 @@ int main(int, char **argv){
   CHECK(std::fabs(m[0]-(1.0012f+5)/10)<1e-5 && std::fabs(m[1]-0.2f)<1e-6 && std::fabs(m[2]-(3+10)/20.f)<1e-6, "maps ±5 / 0-10 / ±10: %g %g %g", m[0],m[1],m[2]);
   CHECK(rec->size()==6, "a setting change re-sends all driven outputs (%zu)", rec->size());
   rec->clear();
-  // rate: a changing value every 1 ms for 290 ms -> about 100 sends
-  auto t0=std::chrono::steady_clock::now();
-  for(int i=0;i<290;i++){ float vv[6]={i*0.01f,2,3,4,5,-1}; d.sample(vv); std::this_thread::sleep_for(1ms);} 
-  double el=std::chrono::duration<double>(std::chrono::steady_clock::now()-t0).count();
+  // rate: a new value and a block every 1 ms for 290 blocks -> one send per block
+  for(int i=0;i<290;i++){ float vv[6]={i*0.01f,2,3,4,5,-1}; d.sample(vv); d.block_done(); std::this_thread::sleep_for(1ms);}
+  std::this_thread::sleep_for(20ms);
   int c=0; for(auto&r:*rec) if(r.id==1417) c++;
-  CHECK(c <= el/0.0029025+2 && c >= el/0.0029025*0.7, "toggling: %d sends in %.0f ms (<= one per 2.9 ms slot, expected ~%.0f)", c, el*1000, el/0.0029025);
+  CHECK(c <= 290 && c >= 290*0.9, "one send per block: %d sends for 290 blocks", c);
   rec->clear();
   // off source holds
   d.set_source(0,0); std::this_thread::sleep_for(20ms); rec->clear();
-  float v4[6]={4,2,3,4,5,-1}; d.sample(v4); std::this_thread::sleep_for(20ms);
+  float v4[6]={4,2,3,4,5,-1}; d.sample(v4); d.block_done(); std::this_thread::sleep_for(20ms);
   bool any1417=false; for(auto&r:*rec) if(r.id==1417) any1417=true;
   CHECK(!any1417, "source OFF: CV Out 1 not sent");
   // fixed track not CV
   d.set_track(2); std::this_thread::sleep_for(20ms);
   CHECK(d.found()==0, "track 2 (drum): NO CV TRACK (%d)", d.found());
-  rec->clear(); d.sample(v3); std::this_thread::sleep_for(20ms);
+  rec->clear(); d.sample(v3); d.block_done(); std::this_thread::sleep_for(20ms);
   CHECK(rec->empty(), "no CV track: nothing sent");
   d.set_track(0); setcv(5); std::this_thread::sleep_for(1200ms);
   CHECK(d.found()==5, "auto follows the CV track moving to 5 within 1 s (%d)", d.found());
   // the Direct CV module's inputs: In 8 drives CV Out 8 (source Off), In 2 replaces CV Out 2's source (hub Out 4)
   rec->clear();
-  float in8[8]={0,1.5f,0,0,0,0,0,4.5f}; d.sample_inputs(in8,(1u<<7)|(1u<<1)); std::this_thread::sleep_for(20ms);
+  float in8[8]={0,1.5f,0,0,0,0,0,4.5f}; d.sample_inputs(in8,(1u<<7)|(1u<<1)); d.block_done(); std::this_thread::sleep_for(20ms);
   CHECK(std::fabs(last(*rec,1424)-0.9f)<1e-6 && std::fabs(last(*rec,1418)-0.15f)<1e-6, "module In 8 -> CV Out 8 (0.9), In 2 -> CV Out 2 through 0-10 (0.15): %g %g", last(*rec,1424), last(*rec,1418));
-  rec->clear(); d.sample_inputs(in8,0); std::this_thread::sleep_for(20ms);
+  rec->clear(); d.sample_inputs(in8,0); d.block_done(); std::this_thread::sleep_for(20ms);
   CHECK(std::fabs(last(*rec,1418)-0.2f)<1e-6 && last(*rec,1424)<0, "no cables: CV Out 2 back to hub Out 4 (0.2), CV Out 8 Off: %g %g", last(*rec,1418), last(*rec,1424));
   d.set_active(false); std::this_thread::sleep_for(20ms); rec->clear();
-  d.sample(v); std::this_thread::sleep_for(30ms);
+  d.sample(v); d.block_done(); std::this_thread::sleep_for(30ms);
   CHECK(rec->empty() && d.found()==CvDirect::NotChecked, "inactive again: nothing sent");
   }
   CHECK(true, "destructor joined");
