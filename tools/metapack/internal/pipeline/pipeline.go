@@ -166,6 +166,9 @@ func Build(e Env, b catalog.Brand, ev func(Event)) (string, error) {
 			ev(Event{Stage: StageSource, NoPatch: true})
 		}
 	}
+	if err := linkSDK(src.Root, e.Kit); err != nil {
+		return "", err
+	}
 	repo := b.Repo
 	if b.Monorepo() {
 		repo = strings.TrimSuffix(b.Repo, "/") + " (" + filepath.Base(src.Root) + ")"
@@ -194,6 +197,25 @@ func Build(e Env, b catalog.Brand, ev func(Event)) (string, error) {
 		return "", err
 	}
 	return filepath.Join(out, b.Slug), nil
+}
+
+// linkSDK puts a link to the kit at <source>/metamodule-plugin-sdk when that folder is missing or empty: some brands
+// include metamodule-plugin-sdk/plugin.cmake from their own folder (the SDK as a git submodule; kocmoc).
+func linkSDK(root, kit string) error {
+	p := filepath.Join(root, "metamodule-plugin-sdk")
+	if fi, err := os.Lstat(p); err == nil {
+		if fi.Mode()&os.ModeSymlink != 0 {
+			if t, _ := os.Readlink(p); t == kit {
+				return nil
+			}
+		} else if ents, err := os.ReadDir(p); err != nil || len(ents) > 0 {
+			return nil // the brand's own SDK folder
+		}
+		if err := os.Remove(p); err != nil {
+			return err
+		}
+	}
+	return os.Symlink(kit, p)
 }
 
 // Clean deletes the source and build folders of a brand (after a successful install).

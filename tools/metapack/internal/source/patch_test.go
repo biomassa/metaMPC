@@ -37,6 +37,23 @@ func TestPatch(t *testing.T) {
 			t.Fatalf("run %d: %q", run, b)
 		}
 	}
+	// a diff into a submodule; patched twice (the second run starts from the submodule's committed files)
+	sub := t.TempDir()
+	git(t, sub, "init", "-q")
+	os.WriteFile(filepath.Join(sub, "s.cpp"), []byte("float tanpif(float);\n"), 0o644)
+	git(t, sub, "add", ".")
+	git(t, sub, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "s")
+	git(t, d, "-c", "protocol.file.allow=always", "submodule", "add", "-q", sub, "S")
+	git(t, d, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "sub")
+	sdiff := "--- a/S/s.cpp\n+++ b/S/s.cpp\n@@ -1 +1 @@\n-float tanpif(float);\n+float krt_tanpif(float);\n"
+	for run := 0; run < 2; run++ {
+		if ok, err := Patch(nil, d, sdiff, nil); err != nil || !ok {
+			t.Fatalf("submodule run %d: ok %v err %v", run, ok, err)
+		}
+		if b, _ := os.ReadFile(filepath.Join(d, "S", "s.cpp")); string(b) != "float krt_tanpif(float);\n" {
+			t.Fatalf("submodule run %d: %q", run, b)
+		}
+	}
 	if _, err := os.Stat(filepath.Join(d, ".metapack-done")); err != nil {
 		t.Fatal("untracked .metapack-done was removed")
 	}

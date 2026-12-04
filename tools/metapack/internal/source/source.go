@@ -145,8 +145,11 @@ func Patch(ctx context.Context, top, diff string, log func(string)) (bool, error
 		}
 		return err
 	}
-	// a kept checkout may hold an earlier patch: start from the committed files (untracked files stay)
+	// a kept checkout may hold an earlier patch: start from the committed files, submodules too (untracked files stay)
 	if _, err := run(ctx, log, top, "git", "checkout", "-q", "--", "."); err != nil {
+		return false, err
+	}
+	if _, err := run(ctx, log, top, "git", "submodule", "foreach", "--quiet", "--recursive", "git checkout -q -- ."); err != nil {
 		return false, err
 	}
 	if apply("apply", "--ignore-whitespace", "--check", "-") != nil {

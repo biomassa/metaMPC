@@ -169,14 +169,7 @@ func (m Model) mainView() string {
 	}
 	rightW := m.width - leftW - 3
 	h := m.listHeight()
-	// scroll window
-	top := m.top
-	if m.cursor < top {
-		top = m.cursor
-	}
-	if m.cursor >= top+h {
-		top = m.cursor - h + 1
-	}
+	top := m.top // kept by Update (keepTop)
 	var left []string
 	left = append(left, stAccent.Render("  "+pad("Brand", 24)+" "+pad("Installed", 10)+" "+pad("Catalogue", 10)+" State"))
 	for i := top; i < len(m.rows) && i < top+h; i++ {

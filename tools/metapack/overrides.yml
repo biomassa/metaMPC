@@ -61,3 +61,236 @@ brands:
        )
        
        # Add linker flags for static linking
+  KRTPluginA:
+    notes: 'tanpif() clashes with the C library''s tanpif: renamed to krt_tanpif'
+    patch: |
+      diff --git a/KRTPluginA/src/A.cpp b/KRTPluginA/src/A.cpp
+      index d20de31..1ecad4c 100644
+      --- a/KRTPluginA/src/A.cpp
+      +++ b/KRTPluginA/src/A.cpp
+      @@ -99,7 +99,7 @@ struct A : Module {
+           //TWO POLE FILTER
+       	void setFK2(float fc, float q, float fs) {
+       		//f   = tanf(M_PI * fc / fs);
+      -		f	= tanpif(fc / fs);
+      +		f	= krt_tanpif(fc / fs);
+       		k   = qk(q);
+       		t   = 1 / (1 + k * f);
+       		u   = 1 / (1 + t * f * f);
+      @@ -121,7 +121,7 @@ struct A : Module {
+       
+       	void setFK1(float fc, float fs) {//fb feedback not k*s denominator
+       		//f1   = tanf(M_PI * fc / fs);
+      -		f1	 = tanpif(fc / fs);
+      +		f1	 = krt_tanpif(fc / fs);
+       		f2   = 1 / (1 + f1);
+       	}
+       
+      diff --git a/KRTPluginA/src/B.cpp b/KRTPluginA/src/B.cpp
+      index 069583b..6470cab 100644
+      --- a/KRTPluginA/src/B.cpp
+      +++ b/KRTPluginA/src/B.cpp
+      @@ -132,7 +132,7 @@ struct B : Module {
+       
+       	void setFK1(float fc, float fs) {//fb feedback not k*s denominator
+       		//f1   = tanf(M_PI * fc / fs);
+      -		f1	 = tanpif(fc / fs);
+      +		f1	 = krt_tanpif(fc / fs);
+       		f2   = 1 / (1 + f1);
+       	}
+       
+      diff --git a/KRTPluginA/src/C.cpp b/KRTPluginA/src/C.cpp
+      index 201f978..8aa17b5 100644
+      --- a/KRTPluginA/src/C.cpp
+      +++ b/KRTPluginA/src/C.cpp
+      @@ -63,7 +63,7 @@ struct C : Module {
+       
+       	void setFK1(float fc, float fs) {//fb feedback not k*s denominator
+       		//f1   = tanf(M_PI * fc / fs);
+      -		f1	 = tanpif(fc / fs);
+      +		f1	 = krt_tanpif(fc / fs);
+       		f2   = 1 / (1 + f1);
+       	}
+       
+      diff --git a/KRTPluginA/src/D.cpp b/KRTPluginA/src/D.cpp
+      index ed5eeab..a591e85 100644
+      --- a/KRTPluginA/src/D.cpp
+      +++ b/KRTPluginA/src/D.cpp
+      @@ -46,7 +46,7 @@ struct D : Module {
+       
+       	void setFK1(float fc, float fs) {//fb feedback not k*s denominator
+       		//f1   = tanf(M_PI * fc / fs);
+      -		f1	 = tanpif(fc / fs);
+      +		f1	 = krt_tanpif(fc / fs);
+       		f2   = 1 / (1 + f1);
+       	}
+       
+      diff --git a/KRTPluginA/src/F.cpp b/KRTPluginA/src/F.cpp
+      index 00cfe17..a603920 100644
+      --- a/KRTPluginA/src/F.cpp
+      +++ b/KRTPluginA/src/F.cpp
+      @@ -107,7 +107,7 @@ struct F : Module {
+           //TWO POLE FILTER
+       	void setFK2(float fc, float kd, float fs) {
+       		//f   = tanf(M_PI * fc / fs);
+      -		f	= tanpif(fc / fs);
+      +		f	= krt_tanpif(fc / fs);
+       		k   = kd;
+       		t   = 1 / (1 + k * f);
+       		u   = 1 / (1 + t * f * f);
+      diff --git a/KRTPluginA/src/G.cpp b/KRTPluginA/src/G.cpp
+      index 10e3fcd..483fb59 100644
+      --- a/KRTPluginA/src/G.cpp
+      +++ b/KRTPluginA/src/G.cpp
+      @@ -89,7 +89,7 @@ struct G : Module {
+           //TWO POLE FILTER
+       	void setFK2(float fc, float q, float fs) {
+       		//f   = tanf(M_PI * fc / fs);
+      -		f	= tanpif(fc / fs);
+      +		f	= krt_tanpif(fc / fs);
+       		k   = qk(q);
+       		t   = 1 / (1 + k * f);
+       		u   = 1 / (1 + t * f * f);
+      @@ -111,7 +111,7 @@ struct G : Module {
+       
+       	void setFK1(float fc, float fs) {//fb feedback not k*s denominator
+       		//f1   = tanf(M_PI * fc / fs);
+      -		f1	 = tanpif(fc / fs);
+      +		f1	 = krt_tanpif(fc / fs);
+       		f2   = 1 / (1 + f1);
+       	}
+       
+      diff --git a/KRTPluginA/src/J.cpp b/KRTPluginA/src/J.cpp
+      index ddcff13..e2e70fa 100644
+      --- a/KRTPluginA/src/J.cpp
+      +++ b/KRTPluginA/src/J.cpp
+      @@ -82,7 +82,7 @@ struct J : Module {
+       
+       	void setFK1(float fc, float fs) {//fb feedback not k*s denominator
+       		//f1   = tanf(M_PI * fc / fs);
+      -		f1	 = tanpif(fc / fs);
+      +		f1	 = krt_tanpif(fc / fs);
+       		f2   = 1 / (1 + f1);
+       	}
+       
+      diff --git a/KRTPluginA/src/K.cpp b/KRTPluginA/src/K.cpp
+      index 195e9b8..7cf2ad0 100644
+      --- a/KRTPluginA/src/K.cpp
+      +++ b/KRTPluginA/src/K.cpp
+      @@ -81,7 +81,7 @@ struct K : Module {
+       
+       	void setFK1(float fc, float fs) {//fb feedback not k*s denominator
+       		//f1   = tanf(M_PI * fc / fs);
+      -		f1	 = tanpif(fc / fs);
+      +		f1	 = krt_tanpif(fc / fs);
+       		f2   = 1 / (1 + f1);
+       	}
+       
+      diff --git a/KRTPluginA/src/M.cpp b/KRTPluginA/src/M.cpp
+      index 03c6f2f..f7d96d2 100644
+      --- a/KRTPluginA/src/M.cpp
+      +++ b/KRTPluginA/src/M.cpp
+      @@ -53,7 +53,7 @@ struct M : Module {
+       
+       	void setFK1(float fc, float fs) {//fb feedback not k*s denominator
+       		//f1   = tanf(M_PI * fc / fs);
+      -		f1	 = tanpif(fc / fs);
+      +		f1	 = krt_tanpif(fc / fs);
+       		f2   = 1 / (1 + f1);
+       	}
+       
+      diff --git a/KRTPluginA/src/Mu.cpp b/KRTPluginA/src/Mu.cpp
+      index 964cfa2..5b7ef80 100644
+      --- a/KRTPluginA/src/Mu.cpp
+      +++ b/KRTPluginA/src/Mu.cpp
+      @@ -97,7 +97,7 @@ struct Mu : Module {
+           //TWO POLE FILTER
+       	void setFK2(float fc, float fs) {
+       		//f   = tanf(M_PI * fc / fs);
+      -		f	= tanpif(fc / fs);
+      +		f	= krt_tanpif(fc / fs);
+       		k   = sqrtf(2.f);//butterworth
+       		t   = 1 / (1 + k * f);
+       		u   = 1 / (1 + t * f * f);
+      diff --git a/KRTPluginA/src/U.cpp b/KRTPluginA/src/U.cpp
+      index a4acbd9..09088b1 100644
+      --- a/KRTPluginA/src/U.cpp
+      +++ b/KRTPluginA/src/U.cpp
+      @@ -63,7 +63,7 @@ struct U : Module {
+       
+       	void setFK1(float fc, float fs) {//fb feedback not k*s denominator
+       		//f1   = tanf(M_PI * fc / fs);
+      -		f1	 = tanpif(fc / fs);
+      +		f1	 = krt_tanpif(fc / fs);
+       		f2   = 1 / (1 + f1);
+       	}
+       
+      diff --git a/KRTPluginA/src/X.cpp b/KRTPluginA/src/X.cpp
+      index 2c30554..e1909eb 100644
+      --- a/KRTPluginA/src/X.cpp
+      +++ b/KRTPluginA/src/X.cpp
+      @@ -55,7 +55,7 @@ struct X : Module {
+           //TWO POLE FILTER
+       	void setFK2(float fc, float kd, float fs) {
+       		//f   = tanf(M_PI * fc / fs);
+      -		f	= tanpif(fc / fs);
+      +		f	= krt_tanpif(fc / fs);
+       		k   = kd;
+       		t   = 1 / (1 + k * f);
+       		u   = 1 / (1 + t * f * f);
+      diff --git a/KRTPluginA/src/plugin.cpp b/KRTPluginA/src/plugin.cpp
+      index f422589..e5155ac 100644
+      --- a/KRTPluginA/src/plugin.cpp
+      +++ b/KRTPluginA/src/plugin.cpp
+      @@ -52,7 +52,7 @@ void init(Plugin* p) {
+       #define M_PI_POW_9 M_PI_POW_7 * M_PI_POW_2
+       #define M_PI_POW_11 M_PI_POW_9 * M_PI_POW_2
+       
+      -float tanpif(float f) {
+      +float krt_tanpif(float f) {
+           // These coefficients don't need to be tweaked for the audio range.
+           // Include f multiplication by PI for 0->1 frequency normal %fs
+           const float a = 3.333314036e-01 * M_PI_POW_3;
+      diff --git a/KRTPluginA/src/plugin.hpp b/KRTPluginA/src/plugin.hpp
+      index bc98a65..176f391 100644
+      --- a/KRTPluginA/src/plugin.hpp
+      +++ b/KRTPluginA/src/plugin.hpp
+      @@ -41,7 +41,7 @@ extern Model *modelG;
+       
+       extern Model *modelZ;
+       
+      -extern float tanpif(float f);
+      +extern float krt_tanpif(float f);
+       
+       ////////////////////
+       // Knobs
+  MADZINE:
+    notes: 'CMakeLists.txt skips the SDK when METAMODULE_SDK_DIR is set'
+    patch: |
+      diff --git a/CMakeLists.txt b/CMakeLists.txt
+      index 2ada71b..1a08f43 100644
+      --- a/CMakeLists.txt
+      +++ b/CMakeLists.txt
+      @@ -1,9 +1,6 @@
+       cmake_minimum_required(VERSION 3.22)
+       
+      -# Only include SDK when not building as part of simulator
+      -if(NOT DEFINED METAMODULE_SDK_DIR)
+      -    include(../metamodule-plugin-sdk/plugin.cmake)
+      -endif()
+      +include(${METAMODULE_SDK_DIR}/plugin.cmake)
+       
+       project(MADZINE
+           VERSION 2.6.1
+      @@ -55,7 +52,7 @@ target_sources(MADZINE PRIVATE
+       )
+       
+       # Create plugin or assets depending on build mode
+      -if(NOT DEFINED METAMODULE_SDK_DIR)
+      +if(TRUE)
+           # Building standalone plugin
+           create_plugin(
+               SOURCE_LIB      MADZINE
+  JWModules:
+    exclude: true
+    notes: the JW-Modules source is not in the repo, and its commit is unknown

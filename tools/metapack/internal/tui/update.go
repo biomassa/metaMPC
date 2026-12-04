@@ -23,7 +23,34 @@ type tickMsg time.Time
 
 func tick() tea.Cmd { return tea.Tick(time.Second, func(t time.Time) tea.Msg { return tickMsg(t) }) }
 
+// Update handles a message, then keeps the list's scroll position so that the cursor is visible.
 func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	mm, cmd := m.update(msg)
+	if x, ok := mm.(Model); ok {
+		x.keepTop()
+		return x, cmd
+	}
+	return mm, cmd
+}
+
+// keepTop moves the list's window only when the cursor leaves it (and not past the end of the list).
+func (m *Model) keepTop() {
+	h := m.listHeight()
+	if m.cursor < m.top {
+		m.top = m.cursor
+	}
+	if m.cursor >= m.top+h {
+		m.top = m.cursor - h + 1
+	}
+	if m.top > len(m.rows)-h {
+		m.top = len(m.rows) - h
+	}
+	if m.top < 0 {
+		m.top = 0
+	}
+}
+
+func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		m.width, m.height = msg.Width, msg.Height
