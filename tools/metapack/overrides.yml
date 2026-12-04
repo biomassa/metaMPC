@@ -311,3 +311,245 @@ brands:
        
        #include <strings.h>
        
+  ChowDSP:
+    cmake_flags: ["-DCMAKE_CXX_FLAGS=-D_LIBCPP_ENABLE_CXX20_REMOVED_TYPE_TRAITS"]
+    notes: its Eigen uses std::result_of, which libc++ removes in C++20
+  StudioSixPlusOne:
+    cmake_flags: ["-DCMAKE_CXX_FLAGS=-D_LIBCPP_ENABLE_CXX17_REMOVED_RANDOM_SHUFFLE"]
+    notes: PolyShiftRegister.h uses std::random_shuffle, which libc++ removes in C++17
+  SignalFunctionSet:
+    cmake_flags: ["-DSDK_MAJOR_VERSION=2", "-DSDK_MINOR_VERSION=4", "-DSDK_REVISION_VERSION=0", "-DCMAKE_CXX_FLAGS=-DSFS_PERF_NATIVE"]
+    notes: its CMakeLists checks the SDK version (4ms's plugin.cmake sets it, the kit does not; the kit's SDK is 2.4.0). SFS_PERF_NATIVE makes phase.cpp use libc++'s <mutex>, not its own std::mutex stubs. Its POST_BUILD step copies the .mmplugin that 4ms's SDK makes; the kit makes a pack instead
+    patch: |
+      diff --git a/CMakeLists.txt b/CMakeLists.txt
+      index fb25e1d..a15dc3b 100644
+      --- a/CMakeLists.txt
+      +++ b/CMakeLists.txt
+      @@ -182,10 +182,3 @@ create_plugin(
+       # After every build, also produce a properly-named versioned copy
+       # (matches the format that the MetaModule plugin scanner / firmware expect:
+       #  SignalFunctionSet-v0.1.2.mmplugin)
+      -add_custom_command(
+      -    TARGET plugin POST_BUILD
+      -    COMMAND ${CMAKE_COMMAND} -E copy
+      -        ${INSTALL_DIR}/SignalFunctionSet.mmplugin
+      -        ${INSTALL_DIR}/SignalFunctionSet-${PLUGIN_VERSION}.mmplugin
+      -    COMMENT "Local deploy: SignalFunctionSet-${PLUGIN_VERSION}.mmplugin"
+      -)
+  NOI:
+    notes: 'src/mutex-stub.hh defines std::mutex, which libc++ already has'
+    patch: |
+      diff --git a/CMakeLists.txt b/CMakeLists.txt
+      index b91fa3f..054e59f 100644
+      --- a/CMakeLists.txt
+      +++ b/CMakeLists.txt
+      @@ -34,7 +34,6 @@ target_compile_options(NOI PRIVATE
+           -fno-use-cxa-atexit
+           $<$<CXX_COMPILER_ID:GNU>:-fvisibility=hidden>
+           $<$<CXX_COMPILER_ID:GNU>:-fvisibility-inlines-hidden>
+      -    $<$<COMPILE_LANGUAGE:CXX>:-include ${CMAKE_CURRENT_LIST_DIR}/src/mutex-stub.hh>
+       )
+       
+       # Add linker flags for static linking
+  dBiz:
+    notes: '"string" is ambiguous (rack::string and std::string) with libc++ in files with "using namespace std"'
+    patch: |
+      diff --git a/dBiz/src/4Seq.cpp b/dBiz/src/4Seq.cpp
+      index dd5c29c..f50d67d 100644
+      --- a/dBiz/src/4Seq.cpp
+      +++ b/dBiz/src/4Seq.cpp
+      @@ -108,12 +108,12 @@ struct FourSeq : Module {
+       
+               for(int i=0; i<4;i++)
+               {
+      -            configParam(GATEA_PARAM + i, 0.0, 1.0, 0.0,string::f("Gate_A %d", i + 1));
+      -            configParam(GATEB_PARAM + i, 0.0, 1.0, 0.0, string::f("Gate_B %d", i + 1));
+      -            configParam(SEQA_PARAM+i, -3.0,3.0, 0.0,string::f("Freq_A %d", i + 1));
+      -            configParam(SEQB_PARAM+i, -3.0,3.0, 0.0,string::f("Freq_B %d", i + 1));
+      -			configInput(CVA_INPUT+i,string::f("Freq_A %d mod" ,i + 1));
+      -			configInput(CVB_INPUT+i,string::f("Freq_B %d mod", i + 1));
+      +            configParam(GATEA_PARAM + i, 0.0, 1.0, 0.0,rack::string::f("Gate_A %d", i + 1));
+      +            configParam(GATEB_PARAM + i, 0.0, 1.0, 0.0, rack::string::f("Gate_B %d", i + 1));
+      +            configParam(SEQA_PARAM+i, -3.0,3.0, 0.0,rack::string::f("Freq_A %d", i + 1));
+      +            configParam(SEQB_PARAM+i, -3.0,3.0, 0.0,rack::string::f("Freq_B %d", i + 1));
+      +			configInput(CVA_INPUT+i,rack::string::f("Freq_A %d mod" ,i + 1));
+      +			configInput(CVB_INPUT+i,rack::string::f("Freq_B %d mod", i + 1));
+               }
+       		
+       		configInput(CLKA_INPUT,"Clock A");
+      diff --git a/dBiz/src/Bene.cpp b/dBiz/src/Bene.cpp
+      index 8594e1f..63e7509 100644
+      --- a/dBiz/src/Bene.cpp
+      +++ b/dBiz/src/Bene.cpp
+      @@ -206,8 +206,8 @@ struct Bene : Module {
+       		  
+       		  for (int i = 0; i<4; i++)
+       		  {
+      -			configOutput(ROW_OUT + i,string::f("Row %d", i + 1));
+      -			configOutput(COLUMN_OUT + i,string::f("Column %d", i + 1));		
+      +			configOutput(ROW_OUT + i,rack::string::f("Row %d", i + 1));
+      +			configOutput(COLUMN_OUT + i,rack::string::f("Column %d", i + 1));		
+       		  }
+       		  
+       		  configOutput(QUANT_OUT,"Quantized");
+      diff --git a/dBiz/src/Divider.cpp b/dBiz/src/Divider.cpp
+      index 721f790..7c269d4 100644
+      --- a/dBiz/src/Divider.cpp
+      +++ b/dBiz/src/Divider.cpp
+      @@ -109,15 +109,15 @@ struct Divider : Module {
+       
+       	  for (int i = 0; i < 4; i++)
+       	  {
+      -		  configParam(DIVISION_PARAM + i,  1, 15, 1.0, string::f("Division A%d",i+1));;
+      -		  configParam(ON_SWITCH + i,  0.0, 1.0, 0.0,string::f(" Divider %d On/Off",i+1));
+      +		  configParam(DIVISION_PARAM + i,  1, 15, 1.0, rack::string::f("Division A%d",i+1));;
+      +		  configParam(ON_SWITCH + i,  0.0, 1.0, 0.0,rack::string::f(" Divider %d On/Off",i+1));
+       
+      -		  configParam(DIVISIONB_PARAM + i,  1, 15, 1.0,string::f("Division B%d",i+1));
+      -		  configParam(ON_SWITCHB + i,  0.0, 1.0, 0.0 ,string::f(" Divider %d On/Off B",i+1));
+      +		  configParam(DIVISIONB_PARAM + i,  1, 15, 1.0,rack::string::f("Division B%d",i+1));
+      +		  configParam(ON_SWITCHB + i,  0.0, 1.0, 0.0 ,rack::string::f(" Divider %d On/Off B",i+1));
+       		  
+       		  
+      -		configInput(SUB1_INPUT+i,string::f("Divider A%d",i+1));
+      -		configInput(SUB2_INPUT+i,string::f("Divider B%d",i+1));
+      +		configInput(SUB1_INPUT+i,rack::string::f("Divider A%d",i+1));
+      +		configInput(SUB2_INPUT+i,rack::string::f("Divider B%d",i+1));
+       	  }
+       
+       	  configParam(MODE_PARAM,  0.0, 1.0, 0.0,"MODE A");
+      diff --git a/dBiz/src/DualMatrix.cpp b/dBiz/src/DualMatrix.cpp
+      index b0fb954..4f17ce1 100644
+      --- a/dBiz/src/DualMatrix.cpp
+      +++ b/dBiz/src/DualMatrix.cpp
+      @@ -113,39 +113,39 @@ struct DualMatrix : Module {
+       		
+               for (int i = 0; i < 5; i++)
+               {
+      -            configParam(LEFT_A_PARAM + i, 0.0, 1.0, 0.0, string::f("Left A%d",i+1));
+      -            configParam(LEFT_B_PARAM + i, 0.0, 1.0, 0.0, string::f("Left B%d",i+1));
+      -            configParam(LEFT_C_PARAM + i, 0.0, 1.0, 0.0, string::f("Left C%d",i+1));
+      -            configParam(LEFT_D_PARAM + i, 0.0, 1.0, 0.0, string::f("Left D%d",i+1));
+      -
+      -            configParam(RIGHT_A_PARAM + i, 0.0, 1.0, 0.0, string::f("Right A%d",i+1));
+      -            configParam(RIGHT_B_PARAM + i, 0.0, 1.0, 0.0, string::f("Right B%d",i+1));
+      -            configParam(RIGHT_C_PARAM + i, 0.0, 1.0, 0.0, string::f("Right C%d",i+1));
+      -            configParam(RIGHT_D_PARAM + i, 0.0, 1.0, 0.0, string::f("Right D%d",i+1));
+      +            configParam(LEFT_A_PARAM + i, 0.0, 1.0, 0.0, rack::string::f("Left A%d",i+1));
+      +            configParam(LEFT_B_PARAM + i, 0.0, 1.0, 0.0, rack::string::f("Left B%d",i+1));
+      +            configParam(LEFT_C_PARAM + i, 0.0, 1.0, 0.0, rack::string::f("Left C%d",i+1));
+      +            configParam(LEFT_D_PARAM + i, 0.0, 1.0, 0.0, rack::string::f("Left D%d",i+1));
+      +
+      +            configParam(RIGHT_A_PARAM + i, 0.0, 1.0, 0.0, rack::string::f("Right A%d",i+1));
+      +            configParam(RIGHT_B_PARAM + i, 0.0, 1.0, 0.0, rack::string::f("Right B%d",i+1));
+      +            configParam(RIGHT_C_PARAM + i, 0.0, 1.0, 0.0, rack::string::f("Right C%d",i+1));
+      +            configParam(RIGHT_D_PARAM + i, 0.0, 1.0, 0.0, rack::string::f("Right D%d",i+1));
+       			
+       			
+      -			configInput(LINEL_INPUT +i,string::f("Ch%d L",i+1));
+      -			configInput(LINER_INPUT +i,string::f("Ch%d R",i+1));
+      -			configInput(LEFT_A_CV_INPUT +i,string::f("A%d Left Cv",i+1));
+      -			configInput(LEFT_B_CV_INPUT +i,string::f("B%d Left Cv",i+1));
+      -			configInput(LEFT_C_CV_INPUT +i,string::f("C%d Left Cv",i+1));
+      -			configInput(LEFT_D_CV_INPUT +i,string::f("D%d Left Cv",i+1));
+      -			configInput(RIGHT_A_CV_INPUT +i,string::f("A%d Right Cv",i+1));
+      -			configInput(RIGHT_B_CV_INPUT +i,string::f("B%d Right Cv",i+1));
+      -			configInput(RIGHT_C_CV_INPUT +i,string::f("C%d Right Cv",i+1));
+      -			configInput(RIGHT_D_CV_INPUT +i,string::f("D%d Right Cv",i+1));
+      +			configInput(LINEL_INPUT +i,rack::string::f("Ch%d L",i+1));
+      +			configInput(LINER_INPUT +i,rack::string::f("Ch%d R",i+1));
+      +			configInput(LEFT_A_CV_INPUT +i,rack::string::f("A%d Left Cv",i+1));
+      +			configInput(LEFT_B_CV_INPUT +i,rack::string::f("B%d Left Cv",i+1));
+      +			configInput(LEFT_C_CV_INPUT +i,rack::string::f("C%d Left Cv",i+1));
+      +			configInput(LEFT_D_CV_INPUT +i,rack::string::f("D%d Left Cv",i+1));
+      +			configInput(RIGHT_A_CV_INPUT +i,rack::string::f("A%d Right Cv",i+1));
+      +			configInput(RIGHT_B_CV_INPUT +i,rack::string::f("B%d Right Cv",i+1));
+      +			configInput(RIGHT_C_CV_INPUT +i,rack::string::f("C%d Right Cv",i+1));
+      +			configInput(RIGHT_D_CV_INPUT +i,rack::string::f("D%d Right Cv",i+1));
+       
+       
+               }
+       		for (int i = 0; i < 4; i++)
+               {
+       		
+      -		configOutput(LEFT_OUTPUT+i,string::f("Ch%d L",i+1));
+      -		configOutput(LEFTC_OUTPUT+i,string::f("Ch%d L2",i+1));
+      -		configOutput(RIGHT_OUTPUT+i,string::f("Ch%d R",i+1));
+      -		configOutput(RIGHTC_OUTPUT+i,string::f("Ch%d R2",i+1));
+      -		configOutput(STEREOL_OUTPUT+i,string::f("Ch%d Master L",i+1));
+      -		configOutput(STEREOR_OUTPUT+i,string::f("Ch%d Master R",i+1));
+      +		configOutput(LEFT_OUTPUT+i,rack::string::f("Ch%d L",i+1));
+      +		configOutput(LEFTC_OUTPUT+i,rack::string::f("Ch%d L2",i+1));
+      +		configOutput(RIGHT_OUTPUT+i,rack::string::f("Ch%d R",i+1));
+      +		configOutput(RIGHTC_OUTPUT+i,rack::string::f("Ch%d R2",i+1));
+      +		configOutput(STEREOL_OUTPUT+i,rack::string::f("Ch%d Master L",i+1));
+      +		configOutput(STEREOR_OUTPUT+i,rack::string::f("Ch%d Master R",i+1));
+       		
+       		}
+       		
+      diff --git a/dBiz/src/Order.cpp b/dBiz/src/Order.cpp
+      index 5e22495..d8be883 100644
+      --- a/dBiz/src/Order.cpp
+      +++ b/dBiz/src/Order.cpp
+      @@ -126,15 +126,15 @@ struct Order : Module {
+       
+           for (int i = 0; i < 4; i++)
+           {
+      -        configParam(G1_ATT_PARAM + i, -5.0, 5.0, 0, string::f("Group A%d Att",i+1));
+      -        configParam(G2_ATT_PARAM + i, -5.0, 5.0, 0, string::f("Group B%d Att",i+1));
+      -        configParam(G3_ATT_PARAM + i, -5.0, 5.0, 0, string::f("Group C%d Att",i+1));
+      -        configParam(G4_ATT_PARAM + i, -5.0, 5.0, 0, string::f("Group D%d Att",i+1));
+      +        configParam(G1_ATT_PARAM + i, -5.0, 5.0, 0, rack::string::f("Group A%d Att",i+1));
+      +        configParam(G2_ATT_PARAM + i, -5.0, 5.0, 0, rack::string::f("Group B%d Att",i+1));
+      +        configParam(G3_ATT_PARAM + i, -5.0, 5.0, 0, rack::string::f("Group C%d Att",i+1));
+      +        configParam(G4_ATT_PARAM + i, -5.0, 5.0, 0, rack::string::f("Group D%d Att",i+1));
+       		
+      -		configOutput(G1_ATT_OUTPUT+i,string::f("Group A%d",i+1));
+      -		configOutput(G2_ATT_OUTPUT+i,string::f("Group B%d",i+1));
+      -		configOutput(G3_ATT_OUTPUT+i,string::f("Group C%d",i+1));
+      -		configOutput(G4_ATT_OUTPUT+i,string::f("Group D%d",i+1));
+      +		configOutput(G1_ATT_OUTPUT+i,rack::string::f("Group A%d",i+1));
+      +		configOutput(G2_ATT_OUTPUT+i,rack::string::f("Group B%d",i+1));
+      +		configOutput(G3_ATT_OUTPUT+i,rack::string::f("Group C%d",i+1));
+      +		configOutput(G4_ATT_OUTPUT+i,rack::string::f("Group D%d",i+1));
+           }
+           //onReset();
+       
+      diff --git a/dBiz/src/Utility.cpp b/dBiz/src/Utility.cpp
+      index c15bc1b..48a5338 100644
+      --- a/dBiz/src/Utility.cpp
+      +++ b/dBiz/src/Utility.cpp
+      @@ -140,10 +140,10 @@ struct Utility : Module {
+            configParam(SEMITONE_SHIFT+i,  -5.0 ,5.0, 0.0,"Semitone shift");
+            configParam(FINE_SHIFT+i,  -1.0, 1.0, 0.0,"Fine tune");
+       	 
+      -	 configInput(OCTAVE_INPUT+i,string::f("Input %d", i + 1));
+      -	 configInput(SEMITONE_SHIFT+i,string::f("Semitone %d mod", i + 1));
+      -	 configInput(OCTAVE_CVINPUT+i,string::f("Octave %d mod", i + 1));
+      -	 configInput(FINE_CVINPUT+i,string::f("Fine %d mod", i + 1));	 
+      +	 configInput(OCTAVE_INPUT+i,rack::string::f("Input %d", i + 1));
+      +	 configInput(SEMITONE_SHIFT+i,rack::string::f("Semitone %d mod", i + 1));
+      +	 configInput(OCTAVE_CVINPUT+i,rack::string::f("Octave %d mod", i + 1));
+      +	 configInput(FINE_CVINPUT+i,rack::string::f("Fine %d mod", i + 1));	 
+           }
+       	configInput(ROOT_NOTE_INPUT,"Root note");
+       	configInput(SCALE_INPUT,"Scale");
+  ComingInSecond:
+    notes: its POST_BUILD step renames the .mmplugin that 4ms's SDK makes; the kit makes a pack instead
+    patch: |
+      diff --git a/metamodule/CMakeLists.txt b/metamodule/CMakeLists.txt
+      index c0cfe69..f0c1f4a 100644
+      --- a/metamodule/CMakeLists.txt
+      +++ b/metamodule/CMakeLists.txt
+      @@ -43,11 +43,3 @@ string(JSON PLUGIN_VERSION GET "${PLUGIN_JSON_TEXT}" version)
+       # Re-run this configure step when plugin.json changes, so a version bump is picked up.
+       set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${SOURCE_DIR}/plugin.json)
+       
+      -add_custom_command(TARGET plugin POST_BUILD
+      -    COMMAND ${CMAKE_COMMAND}
+      -        -DDIR=${CMAKE_CURRENT_LIST_DIR}/metamodule-plugins
+      -        -DSLUG=${PLUGIN_SLUG}
+      -        -DVERSION=${PLUGIN_VERSION}
+      -        -P ${CMAKE_CURRENT_LIST_DIR}/rename-plugin.cmake
+      -    VERBATIM
+      -)
