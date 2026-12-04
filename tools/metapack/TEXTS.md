@@ -85,7 +85,6 @@ For a brand built into metaMPC, the Source and Installed lines are replaced by: 
 | Catalogue download failed, old copy used | `The catalogue cannot be downloaded. metapack uses the copy from {date}.` |
 | No catalogue at all | `The catalogue cannot be downloaded, and there is no earlier copy. Check the internet connection.` |
 | Overrides download failed, old copy used | `The overrides file cannot be downloaded. metapack uses the copy from {date}.` |
-| No GitHub token | `No GitHub token. Set GITHUB_TOKEN, or run "gh auth login".` |
 | metaMPC on the MPC has no kit.json | `The metaMPC on the MPC is too old for packs. Install metaMPC {min version} or later.` |
 | metaMPC not installed on the MPC | `metaMPC is not installed on the MPC.` |
 

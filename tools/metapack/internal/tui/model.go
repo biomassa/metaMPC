@@ -245,9 +245,6 @@ func (m Model) loadCmd() tea.Cmd {
 			return d
 		}
 		d.builtin, _ = catalog.LoadBuiltin(cp)
-		if overrides.Token() == "" {
-			d.notices = append(d.notices, `No GitHub token. Set GITHUB_TOKEN, or run "gh auth login".`)
-		}
 		if o.Overrides != "" {
 			d.ov, err = overrides.Load(o.Overrides)
 			if err != nil {

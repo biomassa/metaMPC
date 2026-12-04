@@ -28,7 +28,7 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-// RawURL is the overrides file on GitHub, main branch (the repo is private: a token is needed).
+// RawURL is the overrides file on GitHub, main branch (the repo is public: a token is optional).
 const RawURL = "https://raw.githubusercontent.com/biomassa/metaMPC/main/tools/metapack/overrides.yml"
 
 type Brand struct {
@@ -72,7 +72,7 @@ func Load(path string) (File, error) {
 	return f, nil
 }
 
-// Token is a GitHub token: GITHUB_TOKEN, else `gh auth token`, else "".
+// Token is a GitHub token: GITHUB_TOKEN, else `gh auth token`, else "". Optional: downloads work without one.
 func Token() string {
 	if t := os.Getenv("GITHUB_TOKEN"); t != "" {
 		return t

@@ -114,7 +114,7 @@ The CV OUT page has the settings of the Direct CV mode. Direct CV sends the patc
 
 To use Direct CV:
 
-1. Install paramBridge 0.3.4 or later on the MPC (`/data/mpc-addins/paramBridge/`). metaMPC loads it.
+1. Install [paramBridge](https://github.com/biomassa/mpc-plugins/tree/main/paramBridge) 0.3.4 or later on the MPC (`/data/mpc-addins/paramBridge/`). metaMPC loads it.
 2. Add a CV track to the project (a project template with a CV track is easiest).
 3. On the SETUP page, set CV OUT to Direct.
 
@@ -141,7 +141,7 @@ You need Python 3 with Pillow, a host C/C++ compiler, Zig and a checkout of the 
 - `./build_sdk.sh` builds the two plugin folders for the MPC into `build/package-sdk/`, and native test builds into `build/sdk-native/`. Set `SDK=<path>` if the SDK is not at `../..`.
 - `test/run_tests.sh` runs the offline tests: every factory patch is loaded and played, every knob of every page is moved, a state round trip, a Wi-Fi upload as the hub sends it, and the SDK's host simulator on the two plugins.
 
-Results: `TESTING.md`. Known problems: `knownIssues.md`.
+Known problems: `knownIssues.md`.
 
 ## Licence
 

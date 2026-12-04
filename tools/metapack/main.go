@@ -244,7 +244,7 @@ func cmdDoctor(args []string) {
 	d, err := cache.Dir()
 	check("cache", err, d)
 	if tok := overrides.Token(); tok == "" {
-		check("token", fmt.Errorf("no GitHub token (GITHUB_TOKEN or gh auth login): the overrides file and kits cannot be downloaded"), "")
+		check("token", nil, "none (not needed)")
 	} else {
 		check("token", nil, "found")
 	}
