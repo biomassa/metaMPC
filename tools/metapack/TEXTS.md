@@ -311,10 +311,10 @@ When metapack cannot find VCV Rack's own user folder or the Rack app (asked the 
 
 | Case | State text | Colour |
 |---|---|---|
-| Brand on metaMPC, not in the main VCV Rack profile | `not in VCV` | amber |
-| VCV Rack has a different version than the pack | `VCV {version}` | amber |
+| Brand on metaMPC, not in the main VCV Rack profile | `installed, not in VCV` | `installed,` green, the rest amber |
+| VCV Rack has a different version than the pack | `installed, VCV {version}` | `installed,` green, the rest amber |
 
-These show only when the row has no other state (`installed` rows show them instead of `installed`).
+These show only when the row has no other state (they replace `installed`). The State column is 28 characters wide.
 
 Details panel, new line: `VCV Rack    {version}` or `VCV Rack    not installed`
 

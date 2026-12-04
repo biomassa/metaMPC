@@ -162,8 +162,8 @@ func pad(s string, w int) string {
 }
 
 func (m Model) mainView() string {
-	// 2 cursor + 24 brand + 10 installed + 10 catalogue + 22 state (the longest: "update 2.6.47 → 2.4.0") + 3 spaces
-	leftW := 71
+	// 2 cursor + 24 brand + 10 installed + 10 catalogue + 28 state (e.g. "installed, VCV 2.1.0-rev.0") + 3 spaces
+	leftW := 77
 	if m.width < 110 {
 		leftW = m.width * 65 / 100
 	}
@@ -207,9 +207,13 @@ func (m Model) mainView() string {
 			cur = "> "
 		}
 		stW := leftW - 2 - 24 - 1 - 10 - 1 - 10 - 1
-		line := cur + pad(r.slug, 24) + " " + pad(inst, 10) + " " + pad(cat, 10) + " " + style(sty).Render(pad(st, stW))
+		stS := style(sty).Render(pad(st, stW))
+		if sty == "vcv" { // "installed," in green, the VCV part in amber
+			stS = stGreen.Render("installed,") + stYellow.Render(pad(strings.TrimPrefix(st, "installed,"), stW-len("installed,")))
+		}
+		line := cur + pad(r.slug, 24) + " " + pad(inst, 10) + " " + pad(cat, 10) + " " + stS
 		if i == m.cursor {
-			line = stCursor.Render(cur+pad(r.slug, 24)) + " " + pad(inst, 10) + " " + pad(cat, 10) + " " + style(sty).Render(pad(st, stW))
+			line = stCursor.Render(cur+pad(r.slug, 24)) + " " + pad(inst, 10) + " " + pad(cat, 10) + " " + stS
 		}
 		if m.marks[r.slug] != actNone {
 			line = stBold.Render(line)

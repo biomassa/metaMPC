@@ -401,9 +401,9 @@ func (m *Model) rowState(r row) (string, string) {
 			p, ok := m.rackIdx[strings.ToLower(packSlug(*r.inst))]
 			switch {
 			case !ok:
-				return "not in VCV", "yellow"
+				return "installed, not in VCV", "vcv"
 			case p.Version != r.inst.Version:
-				return "VCV " + p.Version, "yellow"
+				return "installed, VCV " + p.Version, "vcv"
 			}
 		}
 		return "installed", "green"
