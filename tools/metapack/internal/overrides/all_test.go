@@ -16,7 +16,7 @@ func TestPatchesRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for slug, file := range map[string]string{"Bidoo": "bidoo2.patch", "KRTPluginA": "krt.patch", "MADZINE": "madzine.patch"} {
+	for slug, file := range map[string]string{"Bidoo": "bidoo2.patch", "KRTPluginA": "krt.patch", "MADZINE": "madzine.patch", "SurgeXTRack": "surge.patch"} {
 		want, err := os.ReadFile(dir + "/" + file)
 		if err != nil {
 			t.Fatal(err)

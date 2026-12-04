@@ -294,3 +294,20 @@ brands:
   JWModules:
     exclude: true
     notes: the JW-Modules source is not in the repo, and its commit is unknown
+  SurgeXTRack:
+    notes: 'compat/std_mutex.hh: its own std::mutex clashes with libc++'
+    patch: |
+      diff --git a/metamodule/compat/metamodule_prefix.hh b/metamodule/compat/metamodule_prefix.hh
+      index 9ec4d7c..ac41dca 100644
+      --- a/metamodule/compat/metamodule_prefix.hh
+      +++ b/metamodule/compat/metamodule_prefix.hh
+      @@ -5,9 +5,6 @@
+       // libstdc++ lack and Surge expects from a desktop OS. SURGE_MM_NO_GTHREADS is
+       // defined for hardware builds (not the simulator, which uses the host's libc++).
+       
+      -#ifdef SURGE_MM_NO_GTHREADS
+      -#include "std_mutex.hh"
+      -#endif
+       
+       #include <strings.h>
+       

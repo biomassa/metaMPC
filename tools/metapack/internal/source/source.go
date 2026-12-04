@@ -53,7 +53,7 @@ func safe(s string) string {
 }
 
 // Fetch puts the source into base/<ref>/ (kept between runs: an existing checkout is used again) and finds the
-// folder with the brand's CMakeLists.txt: the root, or a metamodule/ subfolder.
+// folder with the brand's CMakeLists.txt: its metamodule/ subfolder, else the root.
 func Fetch(s Spec, base string, log func(string)) (Result, error) {
 	ref := s.Tag
 	if s.Commit != "" {
@@ -109,7 +109,8 @@ func Fetch(s Spec, base string, log func(string)) (Result, error) {
 		top = filepath.Join(dir, s.Subdir)
 	}
 	root := ""
-	for _, c := range []string{top, filepath.Join(top, "metamodule")} {
+	// metamodule/ first: a repo with both has the VCV Rack build at the top (SurgeXTRack)
+	for _, c := range []string{filepath.Join(top, "metamodule"), top} {
 		if _, err := os.Stat(filepath.Join(c, "CMakeLists.txt")); err == nil {
 			root = c
 			break

@@ -59,7 +59,7 @@ func FromGitHub(commit, token, base string, log func(string)) (string, error) {
 	dir := filepath.Join(base, commit)
 	kd := filepath.Join(dir, "kit")
 	if _, err := os.Stat(filepath.Join(kd, "kit.json")); err == nil {
-		return kd, nil
+		return kd, SDKLinks(kd)
 	}
 	url := "https://api.github.com/repos/" + Repo + "/tarball/" + commit
 	if log != nil {
@@ -114,5 +114,24 @@ func FromGitHub(commit, token, base string, log func(string)) (string, error) {
 	if err := os.Rename(stage, dir); err != nil {
 		return "", err
 	}
-	return kd, nil
+	return kd, SDKLinks(kd)
+}
+
+// SDKLinks links rack-interface, core-interface and cpputil at the kit's top folder (the kit has the SDK in
+// metamodule-plugin-sdk/): some brands use ${METAMODULE_SDK_DIR}/rack-interface/..., the official SDK's layout
+// (SurgeXTRack). Only for kits in metapack's cache.
+func SDKLinks(kd string) error {
+	for _, n := range []string{"rack-interface", "core-interface", "cpputil"} {
+		p := filepath.Join(kd, n)
+		if _, err := os.Lstat(p); err == nil {
+			continue
+		}
+		if _, err := os.Stat(filepath.Join(kd, "metamodule-plugin-sdk", n)); err != nil {
+			continue
+		}
+		if err := os.Symlink(filepath.Join("metamodule-plugin-sdk", n), p); err != nil {
+			return err
+		}
+	}
+	return nil
 }
