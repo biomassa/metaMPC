@@ -2,6 +2,7 @@
 package pipeline
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -35,6 +36,8 @@ type Event struct {
 	File    string // StageBuild: the file being compiled
 	Note    string // e.g. the tag was not found
 	ZigVer  string // StageZig
+	Patch   bool   // StageSource: the overrides patch is being applied
+	NoPatch bool   // StageSource: the patch does not fit this source; the build goes on without it
 	Message string // a plain log line (CLI)
 }
 
@@ -45,6 +48,7 @@ type Env struct {
 	Overrides overrides.File
 	Out       string // packs go to Out/<slug>/ ("" = cache packs/)
 	Jobs      int
+	Ctx       context.Context // cancelling it stops the build (nil: never)
 }
 
 // PackInfo is the part of pack.json that metapack compares.
@@ -136,18 +140,31 @@ func Build(e Env, b catalog.Brand, ev func(Event)) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	if e.Ctx != nil && e.Ctx.Err() != nil {
+		return "", e.Ctx.Err()
+	}
 	ev(Event{Stage: StageSource})
 	sdir, err := cache.Sub("sources", b.Slug)
 	if err != nil {
 		return "", err
 	}
-	spec := source.Spec{Repo: b.Repo, Tag: b.Tag(), Commit: o.Commit, Subdir: o.Subdir, Slug: b.Slug, Monorepo: b.Monorepo()}
+	spec := source.Spec{Repo: b.Repo, Tag: b.Tag(), Commit: o.Commit, Subdir: o.Subdir, Slug: b.Slug, Monorepo: b.Monorepo(), Ctx: e.Ctx}
 	src, err := source.Fetch(spec, sdir, func(s string) { ev(Event{Stage: StageSource, Message: s}) })
 	if err != nil {
 		return "", err
 	}
 	if o.Commit == "" && spec.Tag != "" && src.Ref == "default" {
 		ev(Event{Stage: StageSource, Note: spec.Tag})
+	}
+	if o.Patch != "" {
+		ev(Event{Stage: StageSource, Patch: true})
+		ok, err := source.Patch(e.Ctx, src.Top, o.Patch, func(s string) { ev(Event{Stage: StageSource, Message: s}) })
+		if err != nil {
+			return "", err
+		}
+		if !ok {
+			ev(Event{Stage: StageSource, NoPatch: true})
+		}
 	}
 	repo := b.Repo
 	if b.Monorepo() {
@@ -163,7 +180,7 @@ func Build(e Env, b catalog.Brand, ev func(Event)) (string, error) {
 	}
 	s := build.Spec{
 		Source: src.Root, Kit: e.Kit, Zig: zbin, BuildDir: filepath.Join(bdir, b.Slug), Out: out,
-		Repo: repo, Commit: src.Commit, CMakeFlags: o.CMakeFlags, Log: LogPath(b.Slug), Jobs: e.Jobs,
+		Repo: repo, Commit: src.Commit, CMakeFlags: o.CMakeFlags, Log: LogPath(b.Slug), Jobs: e.Jobs, Ctx: e.Ctx,
 	}
 	ev(Event{Stage: StageBuild, Message: "log: " + s.Log})
 	err = build.Run(s, func(line string) {

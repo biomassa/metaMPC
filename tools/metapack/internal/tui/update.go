@@ -1,11 +1,13 @@
 package tui
 
 import (
+	"context"
 	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -14,6 +16,7 @@ import (
 	"github.com/biomassa/metaMPC/tools/metapack/internal/catalog"
 	"github.com/biomassa/metaMPC/tools/metapack/internal/mpc"
 	"github.com/biomassa/metaMPC/tools/metapack/internal/pipeline"
+	"github.com/biomassa/metaMPC/tools/metapack/internal/proc"
 )
 
 type tickMsg time.Time
@@ -37,6 +40,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		m.cfg, m.brands, m.ov, m.notices = msg.cfg, msg.brands, msg.ov, msg.notices
 		m.builtin = msg.builtin
+		m.rackWant = m.cfg.RackProfile == "" && !m.cfg.RackAsked
 		host := m.opt.MPC
 		if host == "" {
 			host = m.cfg.MPC
@@ -45,7 +49,17 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			host = localName
 		}
 		m.startAt = fmt.Sprintf("Looking for the MPC at %s ...", host)
-		return m, tea.Batch(connectCmd(host, true, nil), tick())
+		return m, tea.Batch(connectCmd(host, true, nil), tick(), rackIndexCmd(m.rackUser()))
+	case rackIndexMsg:
+		if msg != nil {
+			m.rackIdx = msg
+		}
+		return m, nil
+	case rackSyncMsg:
+		return m.onRackSync(msg)
+	case rackStartMsg:
+		m.setStatus("VCV Rack did not start: " + msg.err.Error())
+		return m, nil
 	case connectMsg:
 		return m.onConnect(msg)
 	case kitMsg:
@@ -64,11 +78,33 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m.onJobDone(msg)
 	case applyDoneMsg:
 		m.working = false
+		m.stopAsk = false
+		if m.cancel != nil {
+			m.cancel()
+			m.cancel = nil
+		}
 		if msg.packs != nil {
 			m.setInstalled(msg.packs)
 		}
+		if m.quitAfter {
+			return m, tea.Quit
+		}
+		if m.stopped {
+			// unfinished brands stay marked
+			n := 0
+			for _, j := range m.jobs {
+				if !j.done {
+					j.state = "stopped"
+					m.marks[j.slug] = j.act
+					n++
+				}
+			}
+			m.setStatus(fmt.Sprintf("Stopped. %d brand(s) are still marked.", n))
+		}
 		m.rebuildRows()
-		return m.afterApply()
+		mm, cmd := m.afterApply()
+		m2 := mm.(Model)
+		return m2, tea.Batch(cmd, m2.rackSyncCmd(false))
 	case restartDoneMsg:
 		m.restarting = false
 		m.screen = scMain
@@ -83,6 +119,14 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, nil
 	case tea.KeyMsg:
 		if msg.String() == "ctrl+c" {
+			if m.working && !m.quitAfter && m.cancel != nil {
+				// stop the running job cleanly, then quit (a second ctrl+c quits at once)
+				m.quitAfter = true
+				m.stopped = true
+				m.stopAfter.Store(true)
+				m.cancel()
+				return m, nil
+			}
 			return m, tea.Quit
 		}
 		if m.fatal != "" {
@@ -94,6 +138,8 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	var cmd tea.Cmd
 	if m.screen == scAddress {
 		m.addr, cmd = m.addr.Update(msg)
+	} else if m.screen == scRack {
+		m.rackField, cmd = m.rackField.Update(msg)
 	} else if m.filterOn {
 		m.filter, cmd = m.filter.Update(msg)
 	}
@@ -163,15 +209,17 @@ func (m Model) onConnect(c connectMsg) (tea.Model, tea.Cmd) {
 	if len(m.abiList) > 0 {
 		m.screen = scABI
 	}
-	return m, m.kitCmd()
+	return m, tea.Batch(m.kitCmd(), m.rackSyncCmd(false))
 }
 
 func (m Model) onKit(k kitMsg) (tea.Model, tea.Cmd) {
 	if k.err != nil {
 		m.notices = append(m.notices, k.err.Error())
+		m.maybeAskRack()
 		return m, nil
 	}
 	if k.dir == "" {
+		m.maybeAskRack()
 		return m, nil
 	}
 	m.kitDir, m.kitInfo, m.haveKit = k.dir, k.info, true
@@ -184,6 +232,7 @@ func (m Model) onKit(k kitMsg) (tea.Model, tea.Cmd) {
 		}
 		return m.startApply()
 	}
+	m.maybeAskRack()
 	return m, nil
 }
 
@@ -210,6 +259,7 @@ func (m Model) onKey(k tea.KeyMsg) (tea.Model, tea.Cmd) {
 			m.screen = scMain
 			m.addr.Blur()
 			m.rebuildRows()
+			m.maybeAskRack()
 			return m, nil
 		}
 		var cmd tea.Cmd
@@ -238,13 +288,40 @@ func (m Model) onKey(k tea.KeyMsg) (tea.Model, tea.Cmd) {
 		}
 		return m, nil
 	case scProgress:
-		if len(m.errQueue) > 0 && key == "enter" {
-			m.errQueue = m.errQueue[1:]
-			if !m.working {
-				return m.afterApply()
+		if len(m.errQueue) > 0 {
+			if key == "enter" {
+				m.errQueue = m.errQueue[1:]
+				if !m.working {
+					return m.afterApply()
+				}
 			}
+			return m, nil
+		}
+		if !m.working || m.stopped {
+			return m, nil
+		}
+		if m.stopAsk {
+			switch key {
+			case "f":
+				m.stopAsk = false
+				m.stopped = true
+				m.stopAfter.Store(true)
+			case "s":
+				m.stopAsk = false
+				m.stopped = true
+				m.stopAfter.Store(true)
+				m.cancel()
+			case "esc":
+				m.stopAsk = false
+			}
+			return m, nil
+		}
+		if key == "esc" && m.runningJob() >= 0 {
+			m.stopAsk = true
 		}
 		return m, nil
+	case scRack:
+		return m.rackKey(k)
 	case scRestart:
 		if m.restarting {
 			return m, nil
@@ -397,6 +474,8 @@ func (m Model) mainKey(k tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return m, connectCmd(h, false, nil)
 	case "?":
 		m.screen = scHelp
+	case "v":
+		return m.startRack()
 	case "enter":
 		if len(m.markedSlugs()) == 0 {
 			m.setStatus("Nothing is marked. Press space to mark a brand.")
@@ -425,6 +504,7 @@ type job struct {
 	from    string
 	to      string
 	removed bool
+	done    bool
 }
 
 type jobMsg struct {
@@ -442,6 +522,7 @@ type jobDoneMsg struct {
 	version string
 	err     *buildErr
 	text    string
+	stopped bool
 }
 type applyDoneMsg struct {
 	packs []mpc.Pack
@@ -474,8 +555,12 @@ func (m Model) startApply() (tea.Model, tea.Cmd) {
 	m.marks = map[string]action{}
 	m.screen = scProgress
 	m.working = true
+	m.stopped, m.stopAsk, m.quitAfter = false, false, false
 	m.jobCh = make(chan tea.Msg, 64)
-	env := pipeline.Env{Kit: m.kitDir, KitInfo: m.kitInfo, Overrides: m.ov, Jobs: m.opt.Jobs}
+	ctx, cancel := context.WithCancel(context.Background())
+	m.cancel = cancel
+	m.stopAfter = &atomic.Bool{}
+	env := pipeline.Env{Kit: m.kitDir, KitInfo: m.kitInfo, Overrides: m.ov, Jobs: m.opt.Jobs, Ctx: ctx}
 	conn, host := m.connected, m.host
 	jobs := make([]job, len(m.jobs))
 	brands := make([]*catalog.Brand, len(m.jobs))
@@ -486,13 +571,29 @@ func (m Model) startApply() (tea.Model, tea.Cmd) {
 			brands[i] = &bb
 		}
 	}
-	go worker(m.jobCh, env, conn, host, jobs, brands)
+	go worker(m.jobCh, env, conn, host, jobs, brands, m.stopAfter)
 	return m, waitCmd(m.jobCh)
 }
 
-func worker(ch chan tea.Msg, env pipeline.Env, conn bool, host string, jobs []job, brands []*catalog.Brand) {
+// runningJob is the index of the job in progress, or -1.
+func (m *Model) runningJob() int {
+	for i, j := range m.jobs {
+		if !j.done && j.state != "waiting" {
+			return i
+		}
+	}
+	return -1
+}
+
+// worker runs the jobs one by one. stop: no new job starts; env.Ctx cancelled: the running build or copy stops
+// (a removal finishes first).
+func worker(ch chan tea.Msg, env pipeline.Env, conn bool, host string, jobs []job, brands []*catalog.Brand, stop *atomic.Bool) {
 	dev := mpc.MPC{Host: host}
+	stoppedMsg := func(i int) jobDoneMsg { return jobDoneMsg{i: i, stopped: true, text: "stopped"} }
 	for i, j := range jobs {
+		if stop.Load() {
+			break
+		}
 		send := func(s string) { ch <- jobMsg{i: i, state: s} }
 		if j.act == actRemove {
 			send("removing from the MPC")
@@ -515,6 +616,10 @@ func worker(ch chan tea.Msg, env pipeline.Env, conn bool, host string, jobs []jo
 				switch {
 				case e.Note != "":
 					ch <- jobMsg{i: i, note: fmt.Sprintf("note: tag %s not found, built from the default branch", e.Note)}
+				case e.Patch:
+					ch <- jobMsg{i: i, state: "patching the source"}
+				case e.NoPatch:
+					ch <- jobMsg{i: i, note: "note: the patch does not fit this source, built without it"}
 				case e.Stage == pipeline.StageZig && e.Message == "":
 					ch <- jobMsg{i: i, state: fmt.Sprintf("getting Zig %s (about 54 MB)", e.ZigVer)}
 				case e.Stage == pipeline.StageSource && e.Message == "":
@@ -525,6 +630,10 @@ func worker(ch chan tea.Msg, env pipeline.Env, conn bool, host string, jobs []jo
 					ch <- jobMsg{i: i, state: "building"}
 				}
 			})
+			if err != nil && proc.Stopped(env.Ctx) {
+				ch <- stoppedMsg(i)
+				break
+			}
 			if err != nil {
 				log := pipeline.LogPath(b.Slug)
 				be := &buildErr{kind: "build", slug: b.Slug, log: log, lines: pipeline.ErrorLines(log)}
@@ -540,8 +649,16 @@ func worker(ch chan tea.Msg, env pipeline.Env, conn bool, host string, jobs []jo
 			ch <- jobDoneMsg{i: i, ok: true, offline: true, version: b.Ver(), text: "built, not installed"}
 			continue
 		}
+		if stop.Load() && proc.Stopped(env.Ctx) {
+			ch <- stoppedMsg(i)
+			break
+		}
 		send("copying to the MPC")
-		if err := dev.Install(dir, b.Slug); err != nil {
+		if err := dev.InstallCtx(env.Ctx, dir, b.Slug); err != nil {
+			if proc.Stopped(env.Ctx) {
+				ch <- stoppedMsg(i)
+				break
+			}
 			ch <- jobDoneMsg{i: i, err: &buildErr{kind: "install", slug: b.Slug, lines: []string{err.Error()}}, text: "failed"}
 			continue
 		}
@@ -560,6 +677,10 @@ func (m Model) onJobDone(d jobDoneMsg) (tea.Model, tea.Cmd) {
 	j.state = d.text
 	j.of = 0
 	j.file = ""
+	if d.stopped {
+		return m, waitCmd(m.jobCh) // stays marked (applyDoneMsg)
+	}
+	j.done = true
 	if d.err != nil {
 		switch d.err.kind {
 		case "build":
@@ -596,6 +717,7 @@ func (m Model) afterApply() (tea.Model, tea.Cmd) {
 		return m, nil
 	}
 	m.screen = scMain
+	m.maybeAskRack()
 	return m, nil
 }
 

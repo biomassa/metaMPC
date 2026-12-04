@@ -3,6 +3,7 @@
 //	metapack [--kit DIR] [--overrides FILE] [--mpc HOST] [-j N]   the full-screen program (TUI)
 //	metapack build <brand> [--kit DIR] [--mpc HOST] [--overrides FILE] [--out DIR] [-j N]
 //	metapack doctor [--mpc HOST]
+//	metapack rack
 //
 // The full program (choose, build, install, update, remove packs) is the TUI; these commands are for scripts and CI.
 package main
@@ -21,6 +22,7 @@ import (
 	"github.com/biomassa/metaMPC/tools/metapack/internal/mpc"
 	"github.com/biomassa/metaMPC/tools/metapack/internal/overrides"
 	"github.com/biomassa/metaMPC/tools/metapack/internal/pipeline"
+	"github.com/biomassa/metaMPC/tools/metapack/internal/rack"
 	"github.com/biomassa/metaMPC/tools/metapack/internal/tui"
 )
 
@@ -28,7 +30,8 @@ func usage() {
 	fmt.Fprintln(os.Stderr, `usage:
   metapack [--kit DIR] [--overrides FILE] [--mpc HOST] [-j N]
   metapack build <brand> [--kit DIR] [--mpc HOST] [--overrides FILE] [--out DIR] [-j N]
-  metapack doctor [--mpc HOST]`)
+  metapack doctor [--mpc HOST]
+  metapack rack`)
 	os.Exit(2)
 }
 
@@ -58,6 +61,8 @@ func main() {
 		cmdBuild(os.Args[2:])
 	case "doctor":
 		cmdDoctor(os.Args[2:])
+	case "rack":
+		cmdRack(os.Args[2:])
 	default:
 		usage()
 	}
@@ -182,6 +187,10 @@ func cmdBuild(args []string) {
 		switch {
 		case e.Note != "":
 			say("note: built from the default branch, not " + e.Note)
+		case e.Patch:
+			say("patching the source")
+		case e.NoPatch:
+			say("note: the patch does not fit this source, built without it")
 		case e.Stage == pipeline.StageBuild && e.Message != "":
 			say("building " + b.Slug + " (" + e.Message + ")")
 		case e.Stage == pipeline.StageBuild && e.Of > 0:
@@ -256,5 +265,59 @@ func cmdDoctor(args []string) {
 	}
 	if bad > 0 {
 		os.Exit(1)
+	}
+}
+
+// cmdRack updates the metaMPC profile of VCV Rack (when the MPC answers) and starts Rack with it.
+func cmdRack(args []string) {
+	if len(args) > 0 {
+		usage()
+	}
+	cfg, err := cache.LoadConfig()
+	if err != nil {
+		die(err)
+	}
+	if cfg.RackProfile == "" {
+		die(fmt.Errorf("no VCV profile folder: start metapack once and set it"))
+	}
+	user := firstNonEmpty(cfg.RackUser, rack.DefaultUser())
+	app := firstNonEmpty(cfg.RackApp, rack.DefaultApp())
+	if user == "" {
+		die(fmt.Errorf("VCV Rack's user folder is not found. Type its path."))
+	}
+	if app == "" {
+		die(fmt.Errorf("VCV Rack is not found. Type the path of the Rack app."))
+	}
+	n := -1
+	if cfg.MPC != "" {
+		dev := mpc.MPC{Host: cfg.MPC}
+		if st, b, err := dev.Probe(); err == nil && st == mpc.Ready {
+			info, err := kit.Parse(b)
+			packs, perr := dev.Packs()
+			if err == nil && perr == nil {
+				pm := map[string][]string{}
+				for _, p := range packs {
+					if p.Err == "" {
+						pm[firstNonEmpty(p.Slug, p.Folder)] = p.Modules
+					}
+				}
+				bm := map[string][]string{}
+				for s, b := range info.Builtin {
+					bm[s] = b.Slugs
+				}
+				r, err := rack.Sync(cfg.RackProfile, user, rack.Wants(pm, bm))
+				if err != nil {
+					die(fmt.Errorf("The VCV profile was not updated: %w", err))
+				}
+				n = r.Brands
+			}
+		}
+	}
+	if n < 0 { // the MPC did not answer: the profile stays as it is
+		n = rack.Count(cfg.RackProfile)
+	}
+	say(fmt.Sprintf("VCV profile: %s (%d brands)", cfg.RackProfile, n))
+	if err := rack.Start(app, cfg.RackProfile); err != nil {
+		die(fmt.Errorf("VCV Rack did not start: %w", err))
 	}
 }

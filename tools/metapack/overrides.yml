@@ -3,6 +3,7 @@
 #   subdir: <folder>     the brand's folder in 4ms's metamodule-plugin-examples, if it is not the slug
 #   commit: <sha>        build this commit instead of the release tag
 #   cmake_flags: [...]   extra CMake arguments for the brand
+#   patch: |             a unified diff (git diff), applied to the source before the build
 brands:
   Battalion:
     exclude: true
@@ -24,3 +25,39 @@ brands:
     notes: its mutex-stub.hh defines std::mutex, which libc++ already has
   VostokInstruments:
     subdir: Vostok
+  Bidoo:
+    notes: 'BISTROT.cpp: "string" is ambiguous (rack::string and std::string) with libc++'
+    patch: |
+      diff --git a/Bidoo/src/BISTROT.cpp b/Bidoo/src/BISTROT.cpp
+      index 056df80..1ad1d0e 100644
+      --- a/Bidoo/src/BISTROT.cpp
+      +++ b/Bidoo/src/BISTROT.cpp
+      @@ -42,14 +42,14 @@ struct BISTROT : BidooModule {
+       		
+       		// Fix BIT_INPUT configuration with a loop for all 8 bit inputs
+       		for (int i = 0; i < 8; i++) {
+      -			configInput(BIT_INPUT + i, string::f("Bit %d Input", i));
+      +			configInput(BIT_INPUT + i, rack::string::f("Bit %d Input", i));
+       		}
+       
+       		configOutput(OUTPUT, "Output");
+       		
+       		// Also configure the bit outputs while we're at it
+       		for (int i = 0; i < 8; i++) {
+      -			configOutput(BIT_OUTPUT + i, string::f("Bit %d Output", i));
+      +			configOutput(BIT_OUTPUT + i, rack::string::f("Bit %d Output", i));
+       		}
+       	}
+       
+      diff --git a/CMakeLists.txt b/CMakeLists.txt
+      index f2339c6..7ad0a40 100644
+      --- a/CMakeLists.txt
+      +++ b/CMakeLists.txt
+      @@ -35,7 +35,6 @@ target_compile_options(Bidoo PRIVATE
+           -fno-use-cxa-atexit
+           $<$<CXX_COMPILER_ID:GNU>:-fvisibility=hidden>
+           $<$<CXX_COMPILER_ID:GNU>:-fvisibility-inlines-hidden>
+      -    $<$<COMPILE_LANGUAGE:CXX>:-include ${CMAKE_CURRENT_LIST_DIR}/src/mutex-stub.hh>
+       )
+       
+       # Add linker flags for static linking

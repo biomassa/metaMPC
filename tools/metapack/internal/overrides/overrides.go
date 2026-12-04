@@ -6,6 +6,9 @@
 //	    subdir: Bogaudio          # folder in 4ms's monorepo, if it is not the slug
 //	    commit: ""                # build this commit instead of the release tag
 //	    cmake_flags: ["-DCMAKE_CXX_FLAGS=-DMETAMODULE_BUILTIN"]
+//	    patch: |                  # a unified diff (git diff), paths from the brand's git folder
+//	      --- a/src/x.cpp
+//	      ...
 //	    notes: ""
 //	  Battalion:
 //	    exclude: true             # metapack does not offer this brand
@@ -33,6 +36,7 @@ type Brand struct {
 	Subdir     string   `yaml:"subdir"`
 	Commit     string   `yaml:"commit"`
 	CMakeFlags []string `yaml:"cmake_flags"`
+	Patch      string   `yaml:"patch"`
 	Notes      string   `yaml:"notes"`
 }
 

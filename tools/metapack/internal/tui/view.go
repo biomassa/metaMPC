@@ -7,16 +7,34 @@ import (
 	"github.com/charmbracelet/lipgloss"
 
 	"github.com/biomassa/metaMPC/tools/metapack/internal/cache"
+	"github.com/biomassa/metaMPC/tools/metapack/internal/rack"
 )
 
+// "Dark synth" theme: deep violet header bar, magenta accent and cursor, cyan borders and progress bar; states green
+// (installed), amber (update and other notes), red (errors), blue (built in), dim grey (cannot build, hidden).
 var (
-	stGreen  = lipgloss.NewStyle().Foreground(lipgloss.ANSIColor(2))
-	stYellow = lipgloss.NewStyle().Foreground(lipgloss.ANSIColor(3))
-	stRed    = lipgloss.NewStyle().Foreground(lipgloss.ANSIColor(1))
-	stGrey   = lipgloss.NewStyle().Foreground(lipgloss.ANSIColor(8))
+	cViolet  = lipgloss.Color("#3a1d6e")
+	cMagenta = lipgloss.Color("#ff3fd0")
+	cCyan    = lipgloss.Color("#29d8f0")
+	cGreen   = lipgloss.Color("#58e07a")
+	cAmber   = lipgloss.Color("#ffb547")
+	cRed     = lipgloss.Color("#ff5a5f")
+	cBlue    = lipgloss.Color("#5c9dff")
+	cGrey    = lipgloss.Color("#6c6a80")
+	cWhite   = lipgloss.Color("#f2e9ff")
+	cBlack   = lipgloss.Color("#12081f")
+
+	stGreen  = lipgloss.NewStyle().Foreground(cGreen)
+	stYellow = lipgloss.NewStyle().Foreground(cAmber)
+	stRed    = lipgloss.NewStyle().Foreground(cRed)
+	stBlue   = lipgloss.NewStyle().Foreground(cBlue)
+	stGrey   = lipgloss.NewStyle().Foreground(cGrey)
+	stCyan   = lipgloss.NewStyle().Foreground(cCyan)
+	stAccent = lipgloss.NewStyle().Foreground(cMagenta).Bold(true)
 	stBold   = lipgloss.NewStyle().Bold(true)
-	stRev    = lipgloss.NewStyle().Reverse(true)
-	stBox    = lipgloss.NewStyle().Border(lipgloss.NormalBorder()).Padding(0, 1)
+	stCursor = lipgloss.NewStyle().Background(cMagenta).Foreground(cBlack).Bold(true)
+	stHead   = lipgloss.NewStyle().Background(cViolet).Foreground(cWhite).Bold(true)
+	stBox    = lipgloss.NewStyle().Border(lipgloss.NormalBorder()).BorderForeground(cCyan).Padding(0, 1)
 )
 
 func style(name string) lipgloss.Style {
@@ -29,13 +47,27 @@ func style(name string) lipgloss.Style {
 		return stRed
 	case "grey":
 		return stGrey
+	case "blue":
+		return stBlue
 	case "bold":
 		return stBold
+	case "mark":
+		return stAccent
 	}
 	return lipgloss.NewStyle()
 }
 
-const footer = "↑↓ move  space mark  enter apply  u updates  / filter  h hide  H hidden  c clean  r reconnect  ? help  q quit"
+const footer = "↑↓ move  space mark  enter apply  u updates  / filter  h hide  H hidden  v rack  c clean  r reconnect  ? help  q quit"
+
+// keys renders a footer ("key text  key text  ..."): keys in cyan, texts in grey.
+func keys(f string) string {
+	var out []string
+	for _, part := range strings.Split(f, "  ") {
+		k, t, _ := strings.Cut(part, " ")
+		out = append(out, stCyan.Render(k)+" "+stGrey.Render(t))
+	}
+	return strings.Join(out, stGrey.Render("  "))
+}
 
 func (m Model) listHeight() int {
 	h := m.height - 6 // header, blank, column titles, filter, status, footer
@@ -46,17 +78,18 @@ func (m Model) listHeight() int {
 }
 
 func (m Model) header() string {
+	bar := func(s string) string { return stHead.Width(m.width).MaxWidth(m.width).Render(" " + s) }
 	if m.connected {
 		h := fmt.Sprintf("metapack   MPC %s   metaMPC %s   pack ABI %d", m.host, m.mpcInfo.MetaMPCVersion, m.mpcInfo.PackABI)
 		if nb := m.newerBuiltin(); len(nb) > 0 {
-			h += "   " + stYellow.Render("Newer in the MetaModule: "+strings.Join(nb, ", ")+". metaMPC needs an update.")
+			h += "   " + stYellow.Background(cViolet).Bold(true).Render("Newer in the MetaModule: "+strings.Join(nb, ", ")+". metaMPC needs an update.")
 		}
-		return h
+		return bar(h)
 	}
 	if m.haveKit || m.cfg.KitCommit != "" {
-		return fmt.Sprintf("metapack   OFFLINE   kit of metaMPC %s (last seen)", m.cfg.KitVersion)
+		return bar(fmt.Sprintf("metapack   OFFLINE   kit of metaMPC %s (last seen)", m.cfg.KitVersion))
 	}
-	return "metapack   OFFLINE   no kit: connect to the MPC once"
+	return bar("metapack   OFFLINE   no kit: connect to the MPC once")
 }
 
 func (m Model) View() string {
@@ -67,7 +100,7 @@ func (m Model) View() string {
 	case scStart:
 		return "\n " + m.startAt + "\n"
 	case scHelp:
-		return helpText
+		return m.helpView()
 	}
 	base := m.mainView()
 	var pop string
@@ -93,6 +126,11 @@ func (m Model) View() string {
 		pop = m.confirmText()
 	case scProgress:
 		pop = m.progressText()
+		if m.stopAsk {
+			pop = m.stopText()
+		}
+	case scRack:
+		pop = m.rackText()
 	case scRestart:
 		if m.restarting {
 			pop = "Restarting the MPC app ..."
@@ -140,7 +178,7 @@ func (m Model) mainView() string {
 		top = m.cursor - h + 1
 	}
 	var left []string
-	left = append(left, stBold.Render("  "+pad("Brand", 24)+" "+pad("Installed", 10)+" "+pad("Catalogue", 10)+" State"))
+	left = append(left, stAccent.Render("  "+pad("Brand", 24)+" "+pad("Installed", 10)+" "+pad("Catalogue", 10)+" State"))
 	for i := top; i < len(m.rows) && i < top+h; i++ {
 		r := m.rows[i]
 		inst, cat := "-", "-"
@@ -158,11 +196,11 @@ func (m Model) mainView() string {
 		st, sty := m.rowState(r)
 		switch m.marks[r.slug] {
 		case actInstall:
-			st, sty = "→ install", "bold"
+			st, sty = "→ install", "mark"
 		case actUpdate:
-			st, sty = "→ update", "bold"
+			st, sty = "→ update", "mark"
 		case actRemove:
-			st, sty = "→ remove", "bold"
+			st, sty = "→ remove", "mark"
 		}
 		cur := "  "
 		if i == m.cursor {
@@ -171,7 +209,7 @@ func (m Model) mainView() string {
 		stW := leftW - 2 - 24 - 1 - 10 - 1 - 10 - 1
 		line := cur + pad(r.slug, 24) + " " + pad(inst, 10) + " " + pad(cat, 10) + " " + style(sty).Render(pad(st, stW))
 		if i == m.cursor {
-			line = stRev.Render(cur+pad(r.slug, 24)) + " " + pad(inst, 10) + " " + pad(cat, 10) + " " + style(sty).Render(pad(st, stW))
+			line = stCursor.Render(cur+pad(r.slug, 24)) + " " + pad(inst, 10) + " " + pad(cat, 10) + " " + style(sty).Render(pad(st, stW))
 		}
 		if m.marks[r.slug] != actNone {
 			line = stBold.Render(line)
@@ -186,7 +224,7 @@ func (m Model) mainView() string {
 	}
 	leftS := lipgloss.NewStyle().Width(leftW).Render(strings.Join(left, "\n"))
 	rightS := lipgloss.NewStyle().Width(rightW).Render(m.details())
-	sep := strings.TrimRight(strings.Repeat(" │ \n", h+1), "\n")
+	sep := stCyan.Render(strings.TrimRight(strings.Repeat(" │ \n", h+1), "\n"))
 	body := lipgloss.JoinHorizontal(lipgloss.Top, leftS, sep, rightS)
 
 	var filterLine string
@@ -197,7 +235,7 @@ func (m Model) mainView() string {
 	if len(m.notices) > 0 {
 		statusLine = strings.Join(m.notices, "  ")
 	}
-	return m.header() + "\n\n" + body + "\n" + filterLine + "\n" + stYellow.Render(statusLine) + "\n" + stGrey.Render(footer)
+	return m.header() + "\n\n" + body + "\n" + filterLine + "\n" + stYellow.Render(statusLine) + "\n" + keys(footer)
 }
 
 func (m Model) details() string {
@@ -216,6 +254,7 @@ func (m Model) details() string {
 		fmt.Fprintf(&b, "Modules     %d\n", br.NumModules)
 		fmt.Fprintf(&b, "Licence     %s\n", br.License)
 		fmt.Fprintf(&b, "Author      %s\n", br.Author)
+		b.WriteString(m.vcvLine(r))
 		if r.builtin {
 			bi, ok := m.mpcInfo.Builtin[r.slug]
 			switch {
@@ -233,8 +272,12 @@ func (m Model) details() string {
 			tag = "the default branch"
 		}
 		fmt.Fprintf(&b, "Source      %s at %s\n", br.Repo, tag)
+		if m.ov.For(r.slug).Patch != "" {
+			b.WriteString("Patched     yes\n")
+		}
 	} else {
 		fmt.Fprintf(&b, "%s\n\n", stBold.Render(r.slug))
+		b.WriteString(m.vcvLine(r))
 	}
 	if r.inst != nil {
 		built := r.inst.Built
@@ -291,10 +334,10 @@ func (m Model) confirmText() string {
 
 func bar(n, of, w int) string {
 	if of <= 0 {
-		return strings.Repeat(".", w)
+		return stGrey.Render(strings.Repeat("░", w))
 	}
 	f := n * w / of
-	return strings.Repeat("#", f) + strings.Repeat(".", w-f)
+	return stCyan.Render(strings.Repeat("█", f)) + stGrey.Render(strings.Repeat("░", w-f))
 }
 
 func (m Model) progressText() string {
@@ -340,6 +383,8 @@ func (m Model) progressText() string {
 			sty = "yellow"
 		case "failed":
 			sty = "red"
+		case "stopped":
+			sty = "yellow"
 		}
 		if st == "building" && j.of > 0 {
 			st = fmt.Sprintf("building  [%s]  %d/%d", bar(j.n, j.of, 20), j.n, j.of)
@@ -352,7 +397,45 @@ func (m Model) progressText() string {
 			fmt.Fprintf(&b, "%s   %s\n", pad(j.slug, 24), stYellow.Render(j.note))
 		}
 	}
+	if m.working && !m.stopped {
+		b.WriteString("\n" + keys("esc stop"))
+	}
 	return strings.TrimRight(b.String(), "\n")
+}
+
+// stopText is the popup of esc while applying.
+func (m Model) stopText() string {
+	i := m.runningJob()
+	if i < 0 {
+		return ""
+	}
+	j := m.jobs[i]
+	doing := "building"
+	switch j.state {
+	case "copying to the MPC":
+		doing = "copying to the MPC"
+	case "removing from the MPC":
+		doing = "being removed"
+	}
+	return fmt.Sprintf("Stop applying?\n%s is %s now.\n\n", j.slug, doing) +
+		stCyan.Render("f") + fmt.Sprintf("    finish %s, then stop\n", j.slug) +
+		stCyan.Render("s") + "    stop now\n" +
+		stCyan.Render("esc") + "  go on"
+}
+
+// vcvLine is the details line about the brand in VCV Rack's own user folder.
+func (m Model) vcvLine(r row) string {
+	if m.rackIdx == nil || r.slug == "RackCore" {
+		return ""
+	}
+	slug := r.slug
+	if r.inst != nil {
+		slug = packSlug(*r.inst)
+	}
+	if p, ok := m.rackIdx[strings.ToLower(slug)]; ok {
+		return fmt.Sprintf("VCV Rack    %s\n", p.Version)
+	}
+	return "VCV Rack    not installed\n"
 }
 
 func (m Model) cleanText() string {
@@ -393,12 +476,22 @@ const helpText = `
  /              filter the list (esc clears)
  h              hide or unhide the brand
  H              show or hide the hidden brands
+ v              start VCV Rack with the metaMPC profile
  c              clean the cache
  r              connect to the MPC again
  ?              this help
  q              quit
-
- esc back
 `
+
+func (m Model) helpView() string {
+	s := helpText
+	if p := m.cfg.RackProfile; p != "" {
+		s += "\n The metaMPC profile has only the brands that metaMPC has: " + p + "\n"
+		if app := m.rackApp(); app != "" {
+			s += " Start it yourself:  " + rack.Command(app, p) + "\n"
+		}
+	}
+	return s + "\n " + keys("esc back") + "\n"
+}
 
 func cacheDir() (string, error) { return cache.Dir() }

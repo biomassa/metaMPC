@@ -3,12 +3,15 @@
 package mpc
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"os/exec"
 	"path"
 	"sort"
 	"strings"
+
+	"github.com/biomassa/metaMPC/tools/metapack/internal/proc"
 )
 
 const (
@@ -80,7 +83,11 @@ func (m MPC) Packs() ([]Pack, error) {
 
 // Install copies the local pack folder to PacksDir/<name>: first to a temporary folder, then moved into place, so a
 // broken copy never replaces a working pack.
-func (m MPC) Install(local, name string) error {
+func (m MPC) Install(local, name string) error { return m.InstallCtx(nil, local, name) }
+
+// InstallCtx is Install that stops the copy when ctx is cancelled: the temporary folder is deleted and the installed
+// pack stays as it was. Once the copy is complete, the move into place is not stopped.
+func (m MPC) InstallCtx(ctx context.Context, local, name string) error {
 	tmp := PacksDir + "/.metapack-" + name
 	dst := PacksDir + "/" + name
 	if _, err := m.Run("mkdir -p " + q(PacksDir) + " && rm -rf " + q(tmp)); err != nil {
@@ -92,8 +99,11 @@ func (m MPC) Install(local, name string) error {
 		return fmt.Errorf("bad pack name %q", name)
 	}
 	args := append(append([]string{"-r", "-q"}, sshOpts...), local, "root@"+m.Host+":"+tmp)
-	if out, err := exec.Command("scp", args...).CombinedOutput(); err != nil {
+	if out, err := proc.Command(ctx, "scp", args...).CombinedOutput(); err != nil {
 		m.Run("rm -rf " + q(tmp))
+		if proc.Stopped(ctx) {
+			return ctx.Err()
+		}
 		return fmt.Errorf("scp: %v: %s", err, strings.TrimSpace(string(out)))
 	}
 	_, err := m.Run("rm -rf " + q(dst) + " && mv " + q(tmp) + " " + q(dst) + " && sync")

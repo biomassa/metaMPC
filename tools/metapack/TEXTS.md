@@ -255,3 +255,96 @@ These are the texts of the current CLI. They change to match the texts above, un
 ## 8. Overrides file reasons
 
 The reason text of the 5 brands with no source: `no source code`.
+
+## 9. Cancel, VCV Rack profile
+
+
+### Cancel (esc while applying)
+
+```
+Stop applying?
+{brand} is {building | copying to the MPC | being removed} now.
+
+f    finish {brand}, then stop
+s    stop now
+esc  go on
+```
+
+- `s` while building: the build stops, nothing is copied. While copying: the copy stops, the pack on the MPC stays as it was. While removing: metapack waits for the removal, then stops (a removal cannot stop half-way).
+- Progress line of a stopped brand: `{brand}   stopped`
+- Status message after the stop: `Stopped. {n} brand(s) are still marked.`
+- Footer of the progress screen: `esc stop`
+
+### VCV Rack profile: first use
+
+Asked at the first start, and again on `v` until it is set:
+
+```
+Folder for the metaMPC profile of VCV Rack:
+metapack puts in it only the brands that metaMPC has.
+
+Folder: {field}
+
+enter use this folder   esc not now
+```
+
+Prefilled with: `~/Library/Application Support/Rack2-metaMPC`
+
+When metapack cannot find VCV Rack's own user folder or the Rack app (asked the same way, then remembered):
+
+| Case | Text |
+|---|---|
+| No main user folder | `VCV Rack's user folder is not found. Type its path.` |
+| No Rack app | `VCV Rack is not found. Type the path of the Rack app.` |
+
+### VCV Rack profile: sync and start
+
+| Case | Text |
+|---|---|
+| Sync changed the profile (status message) | `VCV profile: {n} added, {m} removed.` |
+| Sync failed (status message) | `The VCV profile was not updated: {error}` |
+| `v` | `Starting VCV Rack with the metaMPC profile ...` |
+| Rack did not start | `VCV Rack did not start: {error}` |
+| `v` before a profile folder is set | the first-use question above |
+
+### Rows and details
+
+| Case | State text | Colour |
+|---|---|---|
+| Brand on metaMPC, not in the main VCV Rack profile | `not in VCV` | amber |
+| VCV Rack has a different version than the pack | `VCV {version}` | amber |
+
+These show only when the row has no other state (`installed` rows show them instead of `installed`).
+
+Details panel, new line: `VCV Rack    {version}` or `VCV Rack    not installed`
+
+### Footer and help
+
+Footer: `↑↓ move  space mark  enter apply  u updates  / filter  h hide  H hidden  v rack  c clean  r reconnect  ? help  q quit`
+
+Help screen, new lines:
+
+```
+v              start VCV Rack with the metaMPC profile
+
+The metaMPC profile has only the brands that metaMPC has: {folder}
+Start it yourself:  open -n -a "{Rack app}" --args -u "{folder}"
+```
+
+### CLI
+
+| Case | Text |
+|---|---|
+| Usage line added | `metapack rack` |
+| `metapack rack` | `VCV profile: {folder} ({n} brands)` then Rack starts |
+| No profile folder set | `no VCV profile folder: start metapack once and set it` |
+
+## 10. Source patches (overrides.yml `patch`)
+
+| Case | Text |
+|---|---|
+| Details panel, brands with a patch | `Patched     yes` |
+| Progress state while it applies (TUI and CLI) | `patching the source` |
+| The patch does not fit (amber note in the progress popup; CLI line); the build goes on without it | `note: the patch does not fit this source, built without it` |
+| overrides.yml header | `#   patch: \|             a unified diff (git diff), applied to the source before the build` |
+| overrides.yml, Bidoo notes | `BISTROT.cpp: "string" is ambiguous (rack::string and std::string) with libc++` |

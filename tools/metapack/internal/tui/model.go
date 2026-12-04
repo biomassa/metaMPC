@@ -3,11 +3,13 @@
 package tui
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"path/filepath"
 	"sort"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/charmbracelet/bubbles/textinput"
@@ -19,6 +21,7 @@ import (
 	"github.com/biomassa/metaMPC/tools/metapack/internal/mpc"
 	"github.com/biomassa/metaMPC/tools/metapack/internal/overrides"
 	"github.com/biomassa/metaMPC/tools/metapack/internal/pipeline"
+	"github.com/biomassa/metaMPC/tools/metapack/internal/rack"
 )
 
 // Options come from the command line.
@@ -44,6 +47,16 @@ const (
 	scClean
 	scHelp
 	scQuit
+	scRack // a folder question for the VCV Rack profile
+)
+
+// what the VCV Rack folder question asks for
+type rackAsk int
+
+const (
+	askProfile rackAsk = iota
+	askUser
+	askApp
 )
 
 type action int
@@ -110,6 +123,19 @@ type Model struct {
 	changedMPC bool
 	working    bool
 
+	cancel    context.CancelFunc // stops the running job now
+	stopAfter *atomic.Bool       // stop after the running job
+	stopAsk   bool               // the stop popup is open
+	stopped   bool               // the apply was stopped
+	quitAfter bool               // ctrl+c: quit when the worker has stopped
+
+	// VCV Rack profile
+	rackIdx    map[string]rack.Plugin // brands in VCV Rack's own user folder; nil: not read
+	rackField  textinput.Model
+	rackAsk    rackAsk
+	rackLaunch bool // start Rack when the questions are answered
+	rackWant   bool // ask the profile question when the main screen shows
+
 	restartMsg string
 	restarting bool
 
@@ -137,7 +163,10 @@ func New(o Options) Model {
 	ai := textinput.New()
 	ai.Prompt = ""
 	ai.CharLimit = 60
-	return Model{opt: o, filter: ti, addr: ai, marks: map[string]action{}, failed: map[string]string{},
+	ri := textinput.New()
+	ri.Prompt = ""
+	ri.CharLimit = 200
+	return Model{opt: o, filter: ti, addr: ai, rackField: ri, marks: map[string]action{}, failed: map[string]string{},
 		installed: map[string]mpc.Pack{}, screen: scStart, startAt: "", width: 100, height: 30}
 }
 
@@ -355,7 +384,7 @@ func (m *Model) rebuildRows() {
 // state of a row, without marks: text and style name
 func (m *Model) rowState(r row) (string, string) {
 	if r.builtin {
-		return "built in", "grey"
+		return "built in", "blue"
 	}
 	if r.inst != nil {
 		switch {
@@ -367,6 +396,15 @@ func (m *Model) rowState(r row) (string, string) {
 			return "not in catalogue", ""
 		case pipeline.Newer(r.brand.Ver(), r.inst.Version):
 			return fmt.Sprintf("update %s → %s", r.inst.Version, r.brand.Ver()), "yellow"
+		}
+		if m.rackIdx != nil {
+			p, ok := m.rackIdx[strings.ToLower(packSlug(*r.inst))]
+			switch {
+			case !ok:
+				return "not in VCV", "yellow"
+			case p.Version != r.inst.Version:
+				return "VCV " + p.Version, "yellow"
+			}
 		}
 		return "installed", "green"
 	}

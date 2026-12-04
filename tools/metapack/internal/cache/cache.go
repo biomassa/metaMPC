@@ -38,6 +38,11 @@ type Config struct {
 	KitVersion string            `json:"kit_version,omitempty"` // metaMPC version of that kit
 	Hidden     []string          `json:"hidden,omitempty"`      // brand slugs the user hides (local list)
 	Pending    map[string]string `json:"pending,omitempty"`     // brands built offline, not yet installed: slug -> version
+
+	RackProfile string `json:"rack_profile,omitempty"` // the metaMPC profile of VCV Rack (a Rack user folder)
+	RackUser    string `json:"rack_user,omitempty"`    // VCV Rack's own user folder, when it is not where Rack puts it
+	RackApp     string `json:"rack_app,omitempty"`     // the Rack app, when it is not in /Applications
+	RackAsked   bool   `json:"rack_asked,omitempty"`   // the profile folder question was asked at a start
 }
 
 func configPath() (string, error) {
