@@ -80,3 +80,24 @@ func TestEscGoesOn(t *testing.T) {
 		t.Fatal("esc in the popup must go on")
 	}
 }
+
+// R opens the restart popup when connected; esc closes it without the "new packs" message.
+func TestRestartKey(t *testing.T) {
+	t.Setenv("METAPACK_CACHE", t.TempDir())
+	m := New(Options{})
+	m.screen = scMain
+	m = step(t, m, key("R"))
+	if m.screen != scMain || m.status != "The MPC is not connected." {
+		t.Fatalf("offline: screen %v status %q", m.screen, m.status)
+	}
+	m.status = ""
+	m.connected = true
+	m = step(t, m, key("R"))
+	if m.screen != scRestart || !strings.Contains(m.View(), "Restart the MPC app now?") {
+		t.Fatal("R did not open the restart popup")
+	}
+	m = step(t, m, key("esc"))
+	if m.screen != scMain || m.status != "" {
+		t.Fatalf("esc: screen %v status %q", m.screen, m.status)
+	}
+}

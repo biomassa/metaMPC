@@ -360,7 +360,9 @@ func (m Model) onKey(k tea.KeyMsg) (tea.Model, tea.Cmd) {
 			return m, func() tea.Msg { return restartDoneMsg{err: mpc.MPC{Host: h}.Restart()} }
 		case "esc":
 			m.screen = scMain
-			m.setStatus("Restart the MPC app to use the new packs.")
+			if !m.restartKey {
+				m.setStatus("Restart the MPC app to use the new packs.")
+			}
 		}
 		return m, nil
 	case scClean:
@@ -499,6 +501,13 @@ func (m Model) mainKey(k tea.KeyMsg) (tea.Model, tea.Cmd) {
 			h = localName
 		}
 		return m, connectCmd(h, false, nil)
+	case "R":
+		if !m.connected {
+			m.setStatus("The MPC is not connected.")
+			break
+		}
+		m.screen = scRestart
+		m.restartKey = true
 	case "?":
 		m.screen = scHelp
 	case "v":
@@ -741,6 +750,7 @@ func (m Model) afterApply() (tea.Model, tea.Cmd) {
 	}
 	if m.changedMPC && m.connected {
 		m.screen = scRestart
+		m.restartKey = false
 		return m, nil
 	}
 	m.screen = scMain

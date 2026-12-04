@@ -348,3 +348,11 @@ Start it yourself:  open -n -a "{Rack app}" --args -u "{folder}"
 | The patch does not fit (amber note in the progress popup; CLI line); the build goes on without it | `note: the patch does not fit this source, built without it` |
 | overrides.yml header | `#   patch: \|             a unified diff (git diff), applied to the source before the build` |
 | overrides.yml, Bidoo notes | `BISTROT.cpp: "string" is ambiguous (rack::string and std::string) with libc++` |
+
+## 11. Restart key
+
+- Key `R` (main screen): the restart popup, the same as after an install (`Restart the MPC app now?` ...). `esc` there sets no status message (the message `Restart the MPC app to use the new packs.` stays for the popup after an install).
+- Not connected (status): `The MPC is not connected.`
+- Footer: `↑↓ move  space mark  enter apply  u updates  / filter  h hide  H hidden  v rack  c clean  r reconnect  R restart  ? help  q quit`
+- Help line: `R              restart the MPC app`
+- Results (as before): `The MPC app runs again.` / `The MPC app did not start again in 60 s. Check the MPC.`

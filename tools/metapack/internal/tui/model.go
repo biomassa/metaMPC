@@ -137,6 +137,7 @@ type Model struct {
 	rackWant   bool // ask the profile question when the main screen shows
 
 	restartMsg string
+	restartKey bool // the restart popup was opened with R (not after an install)
 	restarting bool
 
 	clean    []cleanPart

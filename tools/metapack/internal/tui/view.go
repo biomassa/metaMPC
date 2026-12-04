@@ -57,7 +57,7 @@ func style(name string) lipgloss.Style {
 	return lipgloss.NewStyle()
 }
 
-const footer = "↑↓ move  space mark  enter apply  u updates  / filter  h hide  H hidden  v rack  c clean  r reconnect  ? help  q quit"
+const footer = "↑↓ move  space mark  enter apply  u updates  / filter  h hide  H hidden  v rack  c clean  r reconnect  R restart  ? help  q quit"
 
 // keys renders a footer ("key text  key text  ..."): keys in cyan, texts in grey.
 func keys(f string) string {
@@ -128,6 +128,10 @@ func (m Model) View() string {
 		pop = m.progressText()
 		if m.stopAsk {
 			pop = m.stopText()
+		}
+		if len(m.errQueue) == 0 {
+			w, h := m.progressSize()
+			pop = lipgloss.NewStyle().Width(w).Height(h).MaxWidth(w).MaxHeight(h).Render(pop)
 		}
 	case scRack:
 		pop = m.rackText()
@@ -370,7 +374,8 @@ func (m Model) progressText() string {
 		return b.String()
 	}
 	var b strings.Builder
-	for _, j := range m.jobs {
+	run := m.runningJob()
+	for i, j := range m.jobs {
 		st := j.state
 		sty := ""
 		switch st {
@@ -387,17 +392,42 @@ func (m Model) progressText() string {
 			st = fmt.Sprintf("building  [%s]  %d/%d", bar(j.n, j.of, 20), j.n, j.of)
 		}
 		fmt.Fprintf(&b, "%s   %s\n", pad(j.slug, 24), style(sty).Render(st))
-		if j.state == "building" && j.file != "" {
-			fmt.Fprintf(&b, "%s   %s\n", pad("", 24), stGrey.Render(pad(j.file, 60)))
+		if i == run { // the one line kept for the file name
+			file := ""
+			if j.state == "building" {
+				file = j.file
+			}
+			fmt.Fprintf(&b, "%s   %s\n", pad("", 24), stGrey.Render(pad(file, progFileW)))
 		}
 		if j.note != "" {
-			fmt.Fprintf(&b, "%s   %s\n", pad(j.slug, 24), stYellow.Render(j.note))
+			fmt.Fprintf(&b, "%s   %s\n", pad(j.slug, 24), stYellow.Render(pad(j.note, progFileW)))
 		}
 	}
-	if m.working && !m.stopped {
-		b.WriteString("\n" + keys("esc stop"))
+	if run < 0 {
+		b.WriteString("\n") // the file-name line, kept when no brand runs
 	}
-	return strings.TrimRight(b.String(), "\n")
+	b.WriteString("\n")
+	if m.working && !m.stopped {
+		b.WriteString(keys("esc stop"))
+	}
+	return b.String()
+}
+
+// The progress box (and the stop popup over it) has one size for the whole apply: as wide as its widest line (the
+// file-name line) and as high as all its lines, so that it does not jump. Error popups keep their own size.
+const (
+	progFileW = 60
+	progW     = 24 + 3 + progFileW
+)
+
+func (m Model) progressSize() (w, h int) {
+	h = len(m.jobs) + 1 + 2 // brands, the file-name line, blank + footer
+	for _, j := range m.jobs {
+		if j.note != "" {
+			h++
+		}
+	}
+	return progW, h
 }
 
 // stopText is the popup of esc while applying.
@@ -476,6 +506,7 @@ const helpText = `
  v              start VCV Rack with the metaMPC profile
  c              clean the cache
  r              connect to the MPC again
+ R              restart the MPC app
  ?              this help
  q              quit
 `
