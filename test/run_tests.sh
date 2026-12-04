@@ -32,7 +32,8 @@ g++ -std=gnu++23 -O1 -g -shared -fPIC test/fake_param_bridge.cc -o "build/test/f
 g++ -std=gnu++23 -O1 -g -Isrc test/test_cv_direct.cc build/test/cv_direct_fake.cc -o build/test/test_cv_direct -lpthread -ldl
 build/test/test_cv_direct "build/test/fake_param_bridge.$EXT"
 g++ -std=gnu++23 -O1 -g $INC -c test/test_direct_module.cc -o build/test/test_direct_module.o
-g++ -o build/test/test_direct_module build/test/test_direct_module.o $(cat build/host/engine_inst.txt) $OBJS -lpthread -ldl
+eval "g++ -O1 -g $(python3 tools/build_engine.py host --engine-flags) -c test/fake_scope.cc -o build/test/fake_scope.o"
+g++ -o build/test/test_direct_module build/test/test_direct_module.o build/test/fake_scope.o $(cat build/host/engine_inst.txt) $OBJS -lpthread -ldl
 build/test/test_direct_module "$PWD" "$PWD/build/test/fake_param_bridge.$EXT"
 
 SDK="${SDK:-$PWD/../..}"

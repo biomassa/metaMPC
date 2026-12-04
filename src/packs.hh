@@ -44,6 +44,9 @@ PackProblems packs_problems(std::vector<std::string> const &slugs);
 //   Fundamental:Scope  VCV's scope: it only displays
 constexpr const char *DirectCvSlug = "metaMPC:DirectCV";
 bool is_ignored_module(std::string const &slug);
+// the slug that takes the place of an ignored module other than Direct CV (VCV's Scope) when a patch loads: no module
+// has it, so the patch player puts a NullModule there
+constexpr const char *NotLoadedSlug = "metaMPC:NotLoaded";
 
 // "PACK X FAILED TO LOAD + PACK Y DOES NOT FIT + NEEDS PACK Z + 1 MODULE MISSING" (worst first), upper case.
 std::string problems_text(PackProblems const &p);

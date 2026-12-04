@@ -38,6 +38,7 @@ The history before 0.1.0 is the history of Meta4MPCXXL by L'Cronx. It is in the 
 - The SETUP page of metaMPC and metaMPC FX has one row for each function: OUTPUT, MIDI TO PATCH INPUTS, CV OUT, WI-FI RECEIVE. The text is smaller: row headings 26 px, option and button captions 28 px, help lines 24 px. The Level and CV Channel knobs are smaller and show their name and value at their right. Level is on Q-Link bank 1, CV Channel on bank 2.
 - The pages of metaMPC and metaMPC FX do not show the plugin name.
 - The status line does not show Direct CV (`metaMPC:DirectCV`) and VCV Scope (`Fundamental:Scope`) as missing modules. `N MODULES` does not count them.
+- metaMPC does not load VCV Scope (`Fundamental:Scope`), even when a brand pack has it. It has no page and uses no CPU.
 - The status line in Direct mode shows `CV TRACK n`, `CV: NO CV TRACK` or `CV: NO PARAMBRIDGE`.
 - Only the patch knobs (K1-K12) are automation targets. The settings are not.
 - In Direct mode, the SETUP page does not show the CV Channel knob.

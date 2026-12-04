@@ -135,7 +135,7 @@ Direct CV can use only 6 hub outputs (Out 3-8). You need the module only if you 
 - The module is for VCV Rack only. There is no MetaModule version of it. metaMPC does not show it as a missing module, and does not count it in `N MODULES`.
 - `metapack rack` builds the plugin and adds it to the metaMPC profile of VCV Rack. See [tools/metapack/README.md](tools/metapack/README.md).
 
-metaMPC also does not show VCV Scope (Fundamental:Scope) as missing and does not count it. You can keep a Scope in a patch to look at signals in VCV Rack.
+metaMPC does not load VCV Scope (Fundamental:Scope), even when a brand pack has it: it has no page, uses no CPU, is not shown as missing and is not counted. You can keep a Scope in a patch to look at signals in VCV Rack.
 
 Limits: see `knownIssues.md`.
 

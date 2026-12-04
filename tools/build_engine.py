@@ -95,6 +95,16 @@ def main():
     out = os.path.join("build", target, "obj")
 
     tmpl = next(u for u in man["units"] if u["src"] == TEMPLATE_UNIT)
+    if "--engine-flags" in sys.argv:
+        # the flags and include dirs of metaMPC's own sources, for test helpers that use MetaModule headers
+        # (test/run_tests.sh); nothing is built
+        fl = []
+        it = iter(f for f in tmpl["flags"] if not f.startswith(("-ffast-math", "-funsafe")))
+        for f in it:
+            fl += ["-include", os.path.join(MM, next(it))] if f == "-include" else [fix_flag(f)]
+        incs = ["-I" + i for i in EXTRA_INCLUDES] + ["-I" + os.path.join(MM, i) for i in tmpl["inc"]]
+        print(" ".join(shlex.quote(x) for x in fl + incs))
+        return
     # kit/kit.json holds the pack ABI number; its 4ms commit must be the vendored one, or packs built with the kit
     # would not fit this metaMPC
     kit = json.load(open(os.path.join(ROOT, "kit", "kit.json")))

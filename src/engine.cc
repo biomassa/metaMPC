@@ -267,6 +267,11 @@ struct Inst {
 		for (auto &sl : L->pd.module_slugs)
 			slugs.emplace_back(std::string_view{sl});
 		packs_prepare(slugs);
+		// VCV's Scope is only for looking at signals in VCV Rack: not loaded (no page, no CPU), even when a brand pack
+		// has it. The player puts a NullModule in place of a slug that is not registered. slugs keeps the real names.
+		for (unsigned i = 1; i < L->pd.module_slugs.size(); i++)
+			if (is_ignored_module(slugs[i]) && slugs[i] != DirectCvSlug)
+				L->pd.module_slugs[i].copy(NotLoadedSlug);
 		auto player = std::make_unique<PatchPlayer>();
 		player->set_samplerate(SampleRate);
 		auto res = player->load_patch(L->pd);
