@@ -31,8 +31,9 @@ type Info struct {
 }
 
 type Builtin struct {
-	Version string `json:"version,omitempty"`
-	Modules int    `json:"modules"`
+	Version string   `json:"version,omitempty"`
+	Modules int      `json:"modules"`
+	Slugs   []string `json:"slugs,omitempty"` // module slugs (none: an older metaMPC)
 }
 
 func Parse(b []byte) (Info, error) {

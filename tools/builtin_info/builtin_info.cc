@@ -1,5 +1,5 @@
-// builtin_info: prints the brands built into metaMPC and how many modules each registers, as JSON lines
-// {"brand": "<slug>", "modules": <n>}. Linked against the host engine objects (tools/build_engine.py host);
+// builtin_info: prints the brands built into metaMPC, how many modules each registers and their slugs, as JSON lines
+// {"brand": "<slug>", "modules": <n>, "slugs": ["<module>", ...]}. Linked against the host engine objects (tools/build_engine.py host);
 // build_sdk.sh runs it to write the "builtin" part of kit.json.
 extern "C" {
 #include "engine.h"
@@ -25,9 +25,13 @@ int main() {
 	std::string none = "/nonexistent";
 	setenv("METAMPC_INTERNAL_ROOT", none.c_str(), 1);
 	void *in = e->create(none.c_str());
-	for (auto b : MetaModule::ModuleFactory::getAllBrands())
-		printf("{\"brand\": \"%.*s\", \"modules\": %zu}\n", (int)b.size(), b.data(),
-			   MetaModule::ModuleFactory::getAllModuleSlugs(b).size());
+	for (auto b : MetaModule::ModuleFactory::getAllBrands()) {
+		auto slugs = MetaModule::ModuleFactory::getAllModuleSlugs(b);
+		printf("{\"brand\": \"%.*s\", \"modules\": %zu, \"slugs\": [", (int)b.size(), b.data(), slugs.size());
+		for (size_t i = 0; i < slugs.size(); i++)
+			printf("%s\"%.*s\"", i ? ", " : "", (int)slugs[i].size(), slugs[i].data());
+		printf("]}\n");
+	}
 	e->destroy(in);
 	return 0;
 }

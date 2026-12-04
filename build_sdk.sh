@@ -66,8 +66,8 @@ import json, sys
 import glob
 k = json.load(open("kit/kit.json"))
 k["metampc_version"], k["metampc_commit"] = sys.argv[2], sys.argv[3]
-# built-in brands: module count from the engine (builtin_info), version from the brand's plugin.json where 4ms's
-# sources have one (4msCompany and RackCore have none)
+# built-in brands: module count and module slugs from the engine (builtin_info), version from the brand's plugin.json
+# where 4ms's sources have one (4msCompany and RackCore have none). metapack hides the other modules in its VCV profile.
 versions = {}
 for pj in glob.glob("third_party/metamodule/firmware/vcv_ports/*/plugin.json"):
     d = json.load(open(pj))
@@ -75,7 +75,7 @@ for pj in glob.glob("third_party/metamodule/firmware/vcv_ports/*/plugin.json"):
 builtin = {}
 for line in open("build/sdk/builtin_modules.jsonl"):
     b = json.loads(line)
-    builtin[b["brand"]] = {"modules": b["modules"]}
+    builtin[b["brand"]] = {"modules": b["modules"], "slugs": b["slugs"]}
     if b["brand"] in versions:
         builtin[b["brand"]]["version"] = versions[b["brand"]]
 k["builtin"] = builtin
@@ -88,7 +88,7 @@ PY
 
 # 2. native: engine objects for the host (12 knob slots, as on Gen2), the VST2 layer, one library
 ENGINE_DEFINES="-DMETAMPC_SLOTS=12" python3 tools/build_engine.py host
-# the built-in brands and their module counts, from the engine's own registry (for kit.json; metapack compares them)
+# the built-in brands, their module counts and slugs, from the engine's own registry (for kit.json; metapack compares them)
 c++ -std=gnu++23 -O1 -I"$MPC_VST/wrapper" -c tools/builtin_info/builtin_info.cc -o build/sdk/builtin_info.o
 c++ -o build/hosttools/builtin_info build/sdk/builtin_info.o $(cat build/host/objects.txt) $(cat build/host/engine_inst.txt) -lpthread -ldl
 build/hosttools/builtin_info > build/sdk/builtin_modules.jsonl
