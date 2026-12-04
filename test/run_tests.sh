@@ -4,6 +4,7 @@
 #      state round trip, Wi-Fi upload as the VCV hub sends it;
 #   2. test/test_packs.cc: the status line and packs.log for brand packs that do not fit or fail to load;
 #   3. test/test_cv_direct.cc: Direct CV against a fake paramBridge (test/fake_param_bridge.cc);
+#      test/test_direct_module.cc: the VCV Direct CV module in a patch, through the engine, against the same fake;
 #   4. test/test_vst_settings.cc: the native metaMPC plugin's settings, popups, automation flags and chunk;
 #   5. the MPC Plugin SDK's host simulator (host_sim) on the native builds of both plugins (./build_sdk.sh native).
 #      Known results, as with L'Cronx's wrapper build: silence (the note comes before the patch has loaded) and a
@@ -30,6 +31,9 @@ sed "s|/data/mpc-addins/paramBridge/param_bridge.so|$PWD/build/test/fake_param_b
 g++ -std=gnu++23 -O1 -g -shared -fPIC test/fake_param_bridge.cc -o "build/test/fake_param_bridge.$EXT"
 g++ -std=gnu++23 -O1 -g -Isrc test/test_cv_direct.cc build/test/cv_direct_fake.cc -o build/test/test_cv_direct -lpthread -ldl
 build/test/test_cv_direct "build/test/fake_param_bridge.$EXT"
+g++ -std=gnu++23 -O1 -g $INC -c test/test_direct_module.cc -o build/test/test_direct_module.o
+g++ -o build/test/test_direct_module build/test/test_direct_module.o $(cat build/host/engine_inst.txt) $OBJS -lpthread -ldl
+build/test/test_direct_module "$PWD" "$PWD/build/test/fake_param_bridge.$EXT"
 
 SDK="${SDK:-$PWD/../..}"
 ./build_sdk.sh native

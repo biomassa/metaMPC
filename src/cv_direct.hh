@@ -13,6 +13,9 @@
 //   +-10     -10..+10 V -> 0..5 V
 // The track: Auto (the first CV track of the project) or a track number; checked once per second.
 // The audio thread only stores the latest hub output values (sample()); it never calls paramBridge.
+//
+// A patch can also hold the VCV module "metaMPC:DirectCV" (vcv/ in this repository; it has no MetaModule module). A
+// cable into its In N drives CV Out N in place of the SOURCE setting, through CV Out N's map (sample_inputs()).
 #pragma once
 #include <atomic>
 #include <condition_variable>
@@ -57,8 +60,23 @@ public:
 			volts_[k].store(volts6[k], std::memory_order_relaxed);
 	}
 
+	// audio thread: the Direct CV module's In 1..8 in volts; bit N of mask = In N+1 has a cable (it then drives CV Out
+	// N+1 in place of its source). mask 0 = the patch has no Direct CV module or no cable into it.
+	void sample_inputs(const float *volts8, unsigned mask) {
+		for (int o = 0; o < Outputs; o++)
+			if (mask & (1u << o))
+				in_[o].store(volts8[o], std::memory_order_relaxed);
+		if (in_mask_.exchange(mask, std::memory_order_relaxed) != mask)
+			settings_.fetch_add(1); // another patch or other cables: send every output afresh
+	}
+	unsigned input_mask() const {
+		return in_mask_.load(std::memory_order_relaxed);
+	}
+
 private:
 	std::atomic<float> volts_[Sources];
+	std::atomic<float> in_[Outputs];
+	std::atomic<unsigned> in_mask_{0};
 	std::atomic<int> src_[Outputs], map_[Outputs];
 	std::atomic<int> track_{0}, found_{NotChecked};
 	std::atomic<bool> active_{false}, quit_{false};

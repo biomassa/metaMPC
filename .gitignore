@@ -8,3 +8,9 @@ AGENTS.md
 .DS_Store
 TESTING.md
 tools/metapack/TEXTS.md
+vcv/build/
+vcv/dep/
+vcv/dist/
+vcv/plugin.dylib
+vcv/plugin.so
+vcv/plugin.dll

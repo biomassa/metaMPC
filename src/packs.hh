@@ -39,6 +39,12 @@ void packs_prepare(std::vector<std::string> const &slugs);
 // What is still wrong with these module slugs (call with factory_mutex() held, after packs_prepare).
 PackProblems packs_problems(std::vector<std::string> const &slugs);
 
+// Module slugs that are never counted as missing: VCV modules that a patch may hold but metaMPC does not play.
+//   metaMPC:DirectCV   the Direct CV module (vcv/): only its cables count (engine.cc, cv_direct.hh)
+//   Fundamental:Scope  VCV's scope: it only displays
+constexpr const char *DirectCvSlug = "metaMPC:DirectCV";
+bool is_ignored_module(std::string const &slug);
+
 // "PACK X FAILED TO LOAD + PACK Y DOES NOT FIT + NEEDS PACK Z + 1 MODULE MISSING" (worst first), upper case.
 std::string problems_text(PackProblems const &p);
 

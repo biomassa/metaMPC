@@ -95,6 +95,10 @@ struct Loaded {
 	unsigned modules = 0;
 	std::string problems; // packs and modules that are missing, for the status line; empty when all are there
 	std::vector<StaticParam> file_values; // the patch file's own values, to save only what was changed
+	// Direct CV module (metaMPC:DirectCV, a VCV module with no MetaModule counterpart): the module output cabled into
+	// its In N, for N with bit N-1 set in dcv_mask
+	Jack dcv_from[CvDirect::Outputs]{};
+	unsigned dcv_mask = 0;
 
 	~Loaded() {
 		if (player)
@@ -217,6 +221,27 @@ struct Inst {
 
 	// ------------------------------------------------ worker thread
 
+	// The cables into the first Direct CV module of the patch. Its slot holds a NullModule; the cable's source module
+	// still runs, and the audio thread reads its output. A cable from the hub or a MIDI module is not an internal cable
+	// in the patch file, so it is not seen here.
+	static void find_direct_cv(Loaded &L) {
+		unsigned dcv = 0;
+		for (unsigned i = 1; i < L.pd.module_slugs.size() && !dcv; i++)
+			if (std::string_view{L.pd.module_slugs[i]} == DirectCvSlug)
+				dcv = i;
+		if (!dcv)
+			return;
+		for (auto const &c : L.pd.int_cables) {
+			if (c.out.module_id == 0 || c.out.module_id >= L.pd.module_slugs.size() || c.out.module_id == dcv)
+				continue;
+			for (auto const &in : c.ins)
+				if (in.module_id == dcv && in.jack_id < CvDirect::Outputs) {
+					L.dcv_from[in.jack_id] = c.out;
+					L.dcv_mask |= 1u << in.jack_id;
+				}
+		}
+	}
+
 	std::unique_ptr<Loaded> load(PatchEntry const &e) {
 		auto yaml = read_file(e.path);
 		auto L = std::make_unique<Loaded>();
@@ -261,15 +286,19 @@ struct Inst {
 			if (m.panel_jack_id == 1)
 				L->out2 = true;
 		}
-		L->modules = (unsigned)L->pd.module_slugs.size() - 1;
+		L->modules = 0; // the modules metaMPC plays: not Direct CV or VCV's Scope
+		for (unsigned i = 1; i < slugs.size(); i++)
+			L->modules += !is_ignored_module(slugs[i]);
 		if (IsFx) { // no packs here: every module that is not built in is just missing, as before packs
 			PackProblems pp;
 			for (unsigned i = 1; i < L->pd.module_slugs.size(); i++)
-				pp.missing += !ModuleFactory::isValidSlug(L->pd.module_slugs[i]);
+				pp.missing += !is_ignored_module(slugs[i]) && !ModuleFactory::isValidSlug(L->pd.module_slugs[i]);
 			L->problems = problems_text(pp);
 		} else
 			L->problems = problems_text(packs_problems(slugs));
 		L->file_values = L->pd.static_knobs;
+		if (!IsFx)
+			find_direct_cv(*L);
 		L->player = std::move(player);
 		L->pages.build(L->pd, *L->player);
 		return L;
@@ -662,6 +691,10 @@ struct Inst {
 			for (unsigned k = 0; k < 6; k++)
 				cvv[k] = player.get_panel_output(2 + k);
 			direct.sample(cvv);
+			float dv[CvDirect::Outputs];
+			for (unsigned o = 0; o < CvDirect::Outputs; o++)
+				dv[o] = cur->dcv_mask & (1u << o) ? player.modules[cur->dcv_from[o].module_id]->get_output(cur->dcv_from[o].jack_id) : 0.f;
+			direct.sample_inputs(dv, cur->dcv_mask);
 		}
 		pulses.clear();
 		drain_patch_midi_out();

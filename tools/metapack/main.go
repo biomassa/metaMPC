@@ -24,6 +24,7 @@ import (
 	"github.com/biomassa/metaMPC/tools/metapack/internal/pipeline"
 	"github.com/biomassa/metaMPC/tools/metapack/internal/rack"
 	"github.com/biomassa/metaMPC/tools/metapack/internal/tui"
+	"github.com/biomassa/metaMPC/tools/metapack/internal/vcvplugin"
 )
 
 func usage() {
@@ -237,7 +238,7 @@ func cmdDoctor(args []string) {
 			fmt.Printf("  ok    %-8s %s\n", name, ok)
 		}
 	}
-	for _, t := range []string{"git", "cmake", "ninja", "ssh", "scp", "tar"} {
+	for _, t := range []string{"git", "cmake", "ninja", "ssh", "scp", "tar", "make", "c++"} {
 		p, err := exec.LookPath(t)
 		check(t, err, p)
 	}
@@ -315,7 +316,15 @@ func cmdRack(args []string) {
 				for s, b := range info.Builtin {
 					bm[vcv(s)] = b.Slugs
 				}
-				r, err := rack.Sync(cfg.RackProfile, user, rack.Wants(pm, bm))
+				var own []string
+				dir, err := vcvplugin.ForMPC(info.MetaMPCCommit, overrides.Token(), say)
+				if err != nil {
+					say("The metaMPC VCV plugin was not built: " + err.Error())
+				}
+				if dir != "" { // after a failed build: the last plugin that was built
+					own = append(own, dir)
+				}
+				r, err := rack.Sync(cfg.RackProfile, user, rack.Wants(pm, bm), own)
 				if err != nil {
 					die(fmt.Errorf("The VCV profile was not updated: %w", err))
 				}

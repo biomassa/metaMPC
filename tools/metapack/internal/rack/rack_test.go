@@ -29,7 +29,7 @@ func TestSync(t *testing.T) {
 	// a folder in the profile that metapack did not make
 	write(t, filepath.Join(profile, PluginsDir(), "Fundamental", "plugin.json"), `{"slug":"Fundamental"}`)
 
-	r, err := Sync(profile, user, []Want{{Slug: "bogaudio", Modules: []string{"Bogaudio-VCO"}}, {Slug: "Befaco"}, {Slug: "NotInVCV"}})
+	r, err := Sync(profile, user, []Want{{Slug: "bogaudio", Modules: []string{"Bogaudio-VCO"}}, {Slug: "Befaco"}, {Slug: "NotInVCV"}}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -68,7 +68,7 @@ func TestSync(t *testing.T) {
 	}
 
 	// second sync: Befaco gone, Bogaudio stays; Fundamental (not ours) untouched, the main folder untouched
-	r, err = Sync(profile, user, []Want{{Slug: "Bogaudio", Modules: []string{"Bogaudio-VCO"}}})
+	r, err = Sync(profile, user, []Want{{Slug: "Bogaudio", Modules: []string{"Bogaudio-VCO"}}}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -86,7 +86,47 @@ func TestSync(t *testing.T) {
 			t.Fatalf("main folder lost %s", p)
 		}
 	}
-	if _, err := Sync(user, user, nil); err == nil {
+	if _, err := Sync(user, user, nil, nil); err == nil {
 		t.Fatal("a sync into the main user folder must fail")
+	}
+}
+
+// metapack's own plugin folder (the metaMPC VCV plugin) goes in with its folder name, and goes again when not given.
+func TestSyncOwn(t *testing.T) {
+	user, profile, built := t.TempDir(), t.TempDir(), t.TempDir()
+	write(t, filepath.Join(user, PluginsDir(), "Befaco", "plugin.json"), `{"slug":"Befaco","version":"2.11.0","modules":[{"slug":"EvenVCO"}]}`)
+	own := filepath.Join(built, "metaMPC")
+	write(t, filepath.Join(own, "plugin.json"), `{"slug":"metaMPC","version":"2.0.0","modules":[{"slug":"DirectCV"}]}`)
+	write(t, filepath.Join(own, "plugin.dylib"), "x")
+	write(t, filepath.Join(own, "res", "DirectCV.svg"), "x")
+	r, err := Sync(profile, user, []Want{{Slug: "Befaco"}}, []string{own})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.Added != 2 || r.Brands != 2 {
+		t.Fatalf("added %d, brands %d; want 2, 2", r.Added, r.Brands)
+	}
+	dst := filepath.Join(profile, PluginsDir(), "metaMPC")
+	if b, err := os.ReadFile(filepath.Join(dst, "plugin.json")); err != nil || string(b) == "" {
+		t.Fatalf("plugin.json: %v", err)
+	}
+	if l, err := os.Readlink(filepath.Join(dst, "plugin.dylib")); err != nil || l != filepath.Join(own, "plugin.dylib") {
+		t.Fatalf("plugin.dylib link: %q %v", l, err)
+	}
+	if _, err := os.Stat(filepath.Join(dst, marker)); err != nil {
+		t.Fatal("no marker")
+	}
+	if Count(profile) != 2 {
+		t.Fatalf("Count %d", Count(profile))
+	}
+	r, err = Sync(profile, user, []Want{{Slug: "Befaco"}}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Lstat(dst); !os.IsNotExist(err) || r.Removed != 1 {
+		t.Fatalf("metaMPC not removed (removed %d)", r.Removed)
+	}
+	if _, err := os.Stat(filepath.Join(own, "plugin.dylib")); err != nil {
+		t.Fatal("the built plugin itself was removed")
 	}
 }

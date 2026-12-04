@@ -12,6 +12,7 @@
 struct Rec { double t; int track, inst, id; float v; };
 using namespace MetaMPC;
 int fails=0;
+static float last(std::vector<Rec> const&rec,int id){ float v=-1; for(auto&r:rec) if(r.id==id) v=r.v; return v; }
 #define CHECK(c,...) do{ if(!(c)){fails++; std::printf("FAIL " __VA_ARGS__); std::printf("\n");} else {std::printf("ok   " __VA_ARGS__); std::printf("\n");} }while(0)
 int main(int, char **argv){
   void*h=dlopen(argv[1],RTLD_NOW|RTLD_GLOBAL);
@@ -65,6 +66,12 @@ int main(int, char **argv){
   CHECK(rec->empty(), "no CV track: nothing sent");
   d.set_track(0); setcv(5); std::this_thread::sleep_for(1200ms);
   CHECK(d.found()==5, "auto follows the CV track moving to 5 within 1 s (%d)", d.found());
+  // the Direct CV module's inputs: In 8 drives CV Out 8 (source Off), In 2 replaces CV Out 2's source (hub Out 4)
+  rec->clear();
+  float in8[8]={0,1.5f,0,0,0,0,0,4.5f}; d.sample_inputs(in8,(1u<<7)|(1u<<1)); std::this_thread::sleep_for(20ms);
+  CHECK(std::fabs(last(*rec,1424)-0.9f)<1e-6 && std::fabs(last(*rec,1418)-0.15f)<1e-6, "module In 8 -> CV Out 8 (0.9), In 2 -> CV Out 2 through 0-10 (0.15): %g %g", last(*rec,1424), last(*rec,1418));
+  rec->clear(); d.sample_inputs(in8,0); std::this_thread::sleep_for(20ms);
+  CHECK(std::fabs(last(*rec,1418)-0.2f)<1e-6 && last(*rec,1424)<0, "no cables: CV Out 2 back to hub Out 4 (0.2), CV Out 8 Off: %g %g", last(*rec,1418), last(*rec,1424));
   d.set_active(false); std::this_thread::sleep_for(20ms); rec->clear();
   d.sample(v); std::this_thread::sleep_for(30ms);
   CHECK(rec->empty() && d.found()==CvDirect::NotChecked, "inactive again: nothing sent");

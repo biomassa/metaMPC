@@ -9,7 +9,9 @@ import (
 
 	"github.com/biomassa/metaMPC/tools/metapack/internal/catalog"
 	"github.com/biomassa/metaMPC/tools/metapack/internal/mpc"
+	"github.com/biomassa/metaMPC/tools/metapack/internal/overrides"
 	"github.com/biomassa/metaMPC/tools/metapack/internal/rack"
+	"github.com/biomassa/metaMPC/tools/metapack/internal/vcvplugin"
 )
 
 // The metaMPC profile of VCV Rack: a Rack user folder with only the brands that metaMPC has (see package rack).
@@ -64,6 +66,7 @@ type rackSyncMsg struct {
 	idx    map[string]rack.Plugin
 	res    rack.Result
 	err    error
+	vcvErr error // the metaMPC VCV plugin was not built
 	launch bool
 }
 type rackStartMsg struct{ err error }
@@ -90,11 +93,18 @@ func (m *Model) rackSyncCmd(launch bool) tea.Cmd {
 	}
 	conn := m.connected
 	want := m.rackWants()
+	commit := m.mpcInfo.MetaMPCCommit
 	return func() tea.Msg {
 		var d rackSyncMsg
 		d.launch = launch
 		if conn {
-			d.res, d.err = rack.Sync(profile, user, want)
+			var own []string
+			dir, err := vcvplugin.ForMPC(commit, overrides.Token(), nil)
+			d.vcvErr = err
+			if dir != "" { // after a failed build: the last plugin that was built
+				own = append(own, dir)
+			}
+			d.res, d.err = rack.Sync(profile, user, want, own)
 		}
 		d.idx, _ = rack.Index(user)
 		if launch && d.err == nil {
@@ -113,6 +123,8 @@ func (m Model) onRackSync(d rackSyncMsg) (tea.Model, tea.Cmd) {
 	switch {
 	case d.err != nil:
 		m.setStatus("The VCV profile was not updated: " + d.err.Error())
+	case d.vcvErr != nil:
+		m.setStatus("The metaMPC VCV plugin was not built: " + d.vcvErr.Error())
 	case d.res.Added+d.res.Removed > 0:
 		m.setStatus(fmt.Sprintf("VCV profile: %d added, %d removed.", d.res.Added, d.res.Removed))
 	}

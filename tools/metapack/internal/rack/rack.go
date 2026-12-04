@@ -125,8 +125,10 @@ type Result struct {
 }
 
 // Sync makes the profile's brand folders match want. Brands that the main user folder does not have are left out.
-// On the first sync it copies the main settings.json without the VCV login ("token").
-func Sync(profile, user string, want []Want) (Result, error) {
+// own are plugin folders that metapack built itself (the metaMPC VCV plugin): each goes into the profile under its
+// folder name, whatever the main user folder has. On the first sync it copies the main settings.json without the VCV
+// login ("token").
+func Sync(profile, user string, want []Want, own []string) (Result, error) {
 	var r Result
 	if profile == "" || user == "" {
 		return r, fmt.Errorf("no profile or VCV Rack user folder")
@@ -155,6 +157,17 @@ func Sync(profile, user string, want []Want) (Result, error) {
 		}
 	}
 	after := map[string]bool{}
+	for _, src := range own {
+		f := filepath.Base(src)
+		dst := filepath.Join(pdir, f)
+		if _, err := os.Lstat(dst); err == nil && !before[f] {
+			continue // a folder metapack did not make: leave it
+		}
+		if err := link(src, dst, nil); err != nil {
+			return r, fmt.Errorf("%s: %w", f, err)
+		}
+		after[f] = true
+	}
 	for _, w := range want {
 		p, ok := idx[strings.ToLower(w.Slug)]
 		if !ok || after[p.Folder] {

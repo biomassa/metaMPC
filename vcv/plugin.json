@@ -1,0 +1,19 @@
+{
+  "slug": "metaMPC",
+  "name": "metaMPC",
+  "version": "2.0.0",
+  "author": "blackdingus",
+  "license": "GPL-3.0-or-later",
+  "brand": "metaMPC",
+  "sourceUrl": "https://github.com/biomassa/metaMPC",
+  "modules": [
+    {
+      "slug": "DirectCV",
+      "name": "Direct CV",
+      "tags": [
+        "Utility"
+      ]
+    }
+  ],
+  "description": "Direct CV outputs for metaMPC on the MPC Gen2"
+}

@@ -16,6 +16,11 @@ A VCV MIDI module inside a patch receives MIDI from every metaMPC instance. 4ms'
 
 A patch that uses modules from MetaModule plugins that are not built in (for example Bogaudio) loads without those modules. The status line shows this.
 
+## Direct CV module: limits
+
+- metaMPC sees only cables from a module output into Direct CV. A cable from a hub jack or from a MIDI module into Direct CV has no effect.
+- If a patch has more than one Direct CV module, only the first one is used.
+
 ## Host simulator results
 
 The SDK host simulator (`host_sim`) reports these results. Meta4MPCXXL's wrapper build gives the same results.
@@ -33,3 +38,5 @@ The SDK host simulator (`host_sim`) reports these results. Meta4MPCXXL's wrapper
 - Two or more instances at the same time.
 - The other Gen2 devices (MPC Live III, MPC XL, MPC Key 37 G2).
 - metapack on Linux.
+- The Direct CV module on the MPC.
+- The build of the metaMPC VCV plugin on Linux and on Intel Macs.

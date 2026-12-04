@@ -124,6 +124,21 @@ To use Direct CV:
 
 How it works: a CV track has the parameters "CV Out 1" to "CV Out 8". metaMPC sets them through paramBridge. The MPC writes the jacks once each 2.9 ms (128 samples at 44.1 kHz). metaMPC sends a value at most once each 2.9 ms for each output, and only when the value changed by 1 mV or more. An output that metaMPC does not drive (source OFF, another CV OUT mode, no patch) keeps its last value.
 
+### The Direct CV module (VCV Rack)
+
+Direct CV can use only 6 hub outputs (Out 3-8). You need the module only if you use more than 6 CV outputs. For 6 or fewer, set the Source of each CV output to a hub output. For more, use the module **Direct CV** of the VCV Rack plugin "metaMPC". It has 8 inputs, In 1 to In 8, one for each CV output.
+
+- Connect a module output to In N. In Direct mode, metaMPC sends it to CV N. The Source setting of CV N then has no effect. The Map setting of CV N applies.
+- A CV output with no cable at its input uses its Source setting.
+- In the other CV OUT modes, the module does nothing.
+- Each input has a light: green for a positive voltage, red for a negative voltage, full at 10 V.
+- The module is for VCV Rack only. There is no MetaModule version of it. metaMPC does not show it as a missing module, and does not count it in `N MODULES`.
+- `metapack rack` builds the plugin and adds it to the metaMPC profile of VCV Rack. See [tools/metapack/README.md](tools/metapack/README.md).
+
+metaMPC also does not show VCV Scope (Fundamental:Scope) as missing and does not count it. You can keep a Scope in a patch to look at signals in VCV Rack.
+
+Limits: see `knownIssues.md`.
+
 ## MIDI, clock and CV
 
 - **MIDI from the track** (instrument only) goes to the hub's MIDI sources as on the MetaModule: notes, gates, velocity, aftertouch, pitch bend, CCs and the patch's MIDI maps. The MPC's tempo and play/stop go to the patch as MIDI clock, start and stop.
@@ -143,7 +158,8 @@ You need Python 3 with Pillow, a host C/C++ compiler, Zig and a checkout of the 
 
 - `python3 tools/make_art.py` (macOS only) draws the browser tiles `art/tile.png` and `art/tile_fx.png`. The tiles are committed. Run it only when they must change.
 - `./build_sdk.sh` builds the two plugin folders for the MPC into `build/package-sdk/`, and native test builds into `build/sdk-native/`. Set `SDK=<path>` if the SDK is not at `../..`.
-- `test/run_tests.sh` runs the offline tests: every factory patch is loaded and played, every knob of every page is moved, a state round trip, a Wi-Fi upload as the hub sends it, and the SDK's host simulator on the two plugins.
+- `vcv/` is the source of the VCV Rack plugin "metaMPC" (the Direct CV module). `metapack rack` builds it.
+- `test/run_tests.sh` runs the offline tests: every factory patch is loaded and played, every knob of every page is moved, a state round trip, a Wi-Fi upload as the hub sends it, a patch with the Direct CV module through the engine, and the SDK's host simulator on the two plugins.
 
 Known problems: `knownIssues.md`.
 

@@ -203,10 +203,14 @@ void packs_scan() {
 	}
 }
 
+bool is_ignored_module(std::string const &slug) {
+	return slug == DirectCvSlug || slug == "Fundamental:Scope";
+}
+
 void packs_prepare(std::vector<std::string> const &slugs) {
 	std::string brand;
 	for (size_t i = 1; i < slugs.size(); i++) {
-		if (ModuleFactory::isValidSlug(slugs[i]))
+		if (is_ignored_module(slugs[i]) || ModuleFactory::isValidSlug(slugs[i]))
 			continue;
 		if (auto *p = pack_for_slug(slugs[i], brand))
 			load(*p);
@@ -217,7 +221,7 @@ PackProblems packs_problems(std::vector<std::string> const &slugs) {
 	PackProblems r;
 	std::string brand;
 	for (size_t i = 1; i < slugs.size(); i++) {
-		if (ModuleFactory::isValidSlug(slugs[i]))
+		if (is_ignored_module(slugs[i]) || ModuleFactory::isValidSlug(slugs[i]))
 			continue;
 		auto *p = pack_for_slug(slugs[i], brand);
 		if (p && p->state == State::Failed)

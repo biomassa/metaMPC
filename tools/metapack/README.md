@@ -13,7 +13,7 @@ metapack is tested on macOS. It is not tested on Linux yet.
 - It builds the brand for the MPC (aarch64) with Zig and the brand-pack kit of the metaMPC that is on the MPC. The kit must agree with metaMPC (the pack ABI). metapack gets the correct kit itself.
 - It copies the pack to the MPC, removes packs, and restarts the MPC app if you agree.
 - Without an MPC it builds offline, and installs the packs when the MPC is connected again.
-- `metapack rack` starts VCV Rack with a profile that has only the brands that metaMPC can play (the built-in brands and the installed packs).
+- `metapack rack` starts VCV Rack with a profile that has only the brands that metaMPC can play (the built-in brands and the installed packs). It also builds the metaMPC VCV plugin (the Direct CV module) and adds it to the profile.
 
 ## Requirements
 
@@ -33,9 +33,12 @@ metapack is tested on macOS. It is not tested on Linux yet.
 | git | Gets the brand sources. |
 | CMake and Ninja | Build the brands. |
 | ssh, scp, tar (OpenSSH) | Copy the packs to the MPC. |
-| Internet connection | The catalogue, the overrides file, the kit, the brand sources and Zig. |
+| make and a C++ compiler (`c++`) | Build the metaMPC VCV plugin for `metapack rack`. |
+| Internet connection | The catalogue, the overrides file, the kit, the brand sources, Zig and the VCV Rack SDK. |
 
 You do not install Zig. metapack downloads the Zig version that the kit names (about 54 MB) into its cache at the first build, and checks it with the SHA-256 from ziglang.org.
+
+You do not install the VCV Rack SDK. At the first `metapack rack`, metapack downloads Rack SDK 2.6.6 (about 9 MB) into its cache and checks it with SHA-256. Rack SDKs exist only for macOS (arm64, x86_64) and Linux x86_64. On Linux arm64, `metapack rack` cannot build the plugin.
 
 No GitHub account or token is necessary. If `GITHUB_TOKEN` is set, or `gh auth login` was done, metapack uses that token for the downloads from GitHub.
 
@@ -47,21 +50,21 @@ No GitHub account or token is necessary. If `GITHUB_TOKEN` is set, or `gh auth l
 2. Install Homebrew (brew.sh) if you do not have it.
 3. `brew install go cmake ninja`
 
-ssh, scp and tar are part of macOS.
+ssh, scp and tar are part of macOS. The Xcode command line tools also include make and the C++ compiler.
 
 ### Linux
 
 Debian, Ubuntu:
 
-    sudo apt install golang git cmake ninja-build openssh-client tar
+    sudo apt install golang git cmake ninja-build openssh-client tar make g++
 
 Fedora:
 
-    sudo dnf install golang git cmake ninja-build openssh-clients tar
+    sudo dnf install golang git cmake ninja-build openssh-clients tar make gcc-c++
 
 Arch:
 
-    sudo pacman -S go git cmake ninja openssh tar
+    sudo pacman -S go git cmake ninja openssh tar make gcc
 
 If your distribution has a Go older than 1.21, install Go from go.dev/dl.
 
@@ -77,7 +80,7 @@ This makes the program `metapack` in this folder. Move it to a folder in your PA
 
     ./metapack doctor --mpc <MPC address>
 
-`doctor` checks git, cmake, ninja, ssh, scp, tar, the cache folder, the token, the MPC and Zig. Each line shows `ok`, `FAIL` or `note`. A `note` for Zig is normal before the first build.
+`doctor` checks git, cmake, ninja, ssh, scp, tar, make, c++, the cache folder, the token, the MPC and Zig. Each line shows `ok`, `FAIL` or `note`. A `note` for Zig is normal before the first build.
 
 ## Use
 
@@ -109,6 +112,8 @@ Push `?` for all keys.
 
 `metapack rack` keeps a separate VCV Rack 2 user folder (the profile) with only the brands that metaMPC can play. A patch that you make there plays on metaMPC. Your normal VCV Rack folder does not change. metapack copies its settings once, without your VCV login.
 
+The profile also has the VCV plugin "metaMPC" with the Direct CV module. metapack builds it from the metaMPC source at the version that is on the MPC, so the module always agrees with it. If the build fails, the profile keeps the plugin that metapack built last.
+
 | | macOS | Linux |
 |---|---|---|
 | Profile (proposed) | `~/Library/Application Support/Rack2-metaMPC` | `~/.Rack2-metaMPC` |
@@ -124,7 +129,7 @@ metapack keeps all its files in one cache folder:
 - macOS: `~/Library/Caches/metapack`
 - Linux: `~/.cache/metapack` (or `$XDG_CACHE_HOME/metapack`)
 
-Set `METAPACK_CACHE` to use a different folder. The cache has the catalogue, Zig, the kits, the brand sources, the build folders, the built packs, the logs and `config.json` (the last MPC address, the hidden brands, the VCV Rack paths). The clean screen (`c`) removes parts of it.
+Set `METAPACK_CACHE` to use a different folder. The cache has the catalogue, Zig, the kits, the brand sources, the build folders, the built packs, the Rack SDK (`racksdk/`), the metaMPC VCV plugin source and build (`vcvsrc/`, `vcv/`), the logs (the VCV plugin build log is `logs/vcv-metaMPC.log`) and `config.json` (the last MPC address, the hidden brands, the VCV Rack paths). The clean screen (`c`) removes parts of it.
 
 On the MPC, the packs are in `/storage/metaMPC/packs/`. metaMPC writes `/storage/metaMPC/packs/packs.log` at each start of the MPC app.
 
@@ -138,3 +143,4 @@ Some brands need help to build: a fixed commit, CMake flags, a source patch, or 
 - **A brand does not build:** the error popup shows the lines with `error:` and the path of the full log.
 - **`does not fit`:** the pack was built for a different metaMPC (pack ABI). Rebuild it. metapack offers this at the start.
 - **metaMPC does not see a new pack:** restart the MPC app.
+- **The metaMPC VCV plugin was not built:** the message gives the reason. The full log is `logs/vcv-metaMPC.log` in the cache.

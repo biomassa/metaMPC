@@ -1,6 +1,7 @@
 #include "cv_direct.hh"
 #include <chrono>
 #include <cmath>
+#include <cstdlib>
 #include <cstring>
 #include <dlfcn.h>
 
@@ -26,7 +27,8 @@ constexpr int PbInstProg = 257;	   // a track's program
 constexpr int CvOutFirstId = 1417; // "CV Out 1" .. "CV Out 8" = 1417 .. 1424
 
 const PbApi *pb_load() {
-	void *h = dlopen(PbLibrary, RTLD_NOW | RTLD_NODELETE);
+	const char *lib = std::getenv("METAMPC_PARAM_BRIDGE"); // host tests only (test/test_direct_module.cc)
+	void *h = dlopen(lib && *lib ? lib : PbLibrary, RTLD_NOW | RTLD_NODELETE);
 	if (!h)
 		return nullptr;
 	auto f = (PbGetApi)dlsym(h, "paramBridge_api");
@@ -65,6 +67,7 @@ CvDirect::CvDirect() {
 	for (int o = 0; o < Outputs; o++) {
 		src_[o].store(o < Sources ? o + 1 : 0); // Out 3-8 -> CV Out 1-6, CV Out 7-8 Off
 		map_[o].store(0);
+		in_[o].store(0.f);
 	}
 }
 
@@ -175,11 +178,18 @@ void CvDirect::run() {
 				for (float &v : last)
 					v = -1.f; // never sent
 			}
+			const unsigned mask = in_mask_.load(std::memory_order_relaxed);
 			for (int o = 0; o < Outputs; o++) {
-				const int src = src_[o].load(std::memory_order_relaxed);
-				if (!src)
-					continue; // Off: the output keeps its value
-				const float n = map_volts(volts_[src - 1].load(std::memory_order_relaxed), map_[o].load(std::memory_order_relaxed));
+				float v;
+				if (mask & (1u << o)) {
+					v = in_[o].load(std::memory_order_relaxed); // a cable into the Direct CV module's In o+1
+				} else {
+					const int src = src_[o].load(std::memory_order_relaxed);
+					if (!src)
+						continue; // Off: the output keeps its value
+					v = volts_[src - 1].load(std::memory_order_relaxed);
+				}
+				const float n = map_volts(v, map_[o].load(std::memory_order_relaxed));
 				if (last[o] >= 0.f && std::fabs(n - last[o]) < MinStep)
 					continue;
 				if (pb->set(t, PbInstProg, CvOutFirstId + o, n))
