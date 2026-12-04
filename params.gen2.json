@@ -32,7 +32,7 @@
     {"key": "wifi", "name": "Wi-Fi Receive", "options": ["Off", "On"], "default": 0},
     {"key": "wifi_addr", "name": "Wi-Fi Address", "min": 0.0, "max": 1.0, "display": "string", "type": "readout"},
     {"key": "wifi_msg", "name": "Wi-Fi Status", "min": 0.0, "max": 1.0, "display": "string", "type": "readout"},
-    {"key": "midi_ins", "name": "MIDI To Hub Ins", "options": ["Off", "Keys", "Pads"], "default": 1},
+    {"key": "midi_ins", "name": "MIDI To Patch Ins", "options": ["Off", "Keys", "Pads"], "default": 1},
     {"key": "k9", "name": "Knob 9", "min": 0.0, "max": 1.0, "default": 0.5, "dynamic_name": true, "dynamic_display": true},
     {"key": "k10", "name": "Knob 10", "min": 0.0, "max": 1.0, "default": 0.5, "dynamic_name": true, "dynamic_display": true},
     {"key": "k11", "name": "Knob 11", "min": 0.0, "max": 1.0, "default": 0.5, "dynamic_name": true, "dynamic_display": true},

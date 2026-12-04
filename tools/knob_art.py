@@ -37,6 +37,7 @@ KNOBS = {
     52: ("#e05aa0", "#a83a73", 45),   # 7 pink
     51: ("#e8e8e8", "#a8a8a8", 45),   # 8 light grey
     50: ("#ffffff", "#bdbdbd", 44),   # SETUP page
+    46: ("#ffffff", "#bdbdbd", 34),   # Gen2 SETUP page (layout.gen2.conf): white, PATCH knob size
     # Gen2 layout (layout.gen2.conf): 12 smaller knobs in the MetaModule hub's colours, A-F and again u-z
     # (face 34 px in strips of 90-100 px, 24 px in strips of 70-80 px; the radius picks the colour)
     45: ("#e5352b", "#a8221a", 34),   # A / u red

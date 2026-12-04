@@ -24,6 +24,9 @@ The history before 0.1.0 is the history of Meta4MPCXXL by L'Cronx. It is in the 
 
 ### Changed
 
+- The SETUP page of metaMPC and metaMPC FX has one row for each function: OUTPUT, MIDI TO PATCH INPUTS, CV OUT, WI-FI RECEIVE. The text is smaller: row headings 26 px, option and button captions 28 px, help lines 24 px. The Level and CV Channel knobs are smaller and show their name and value at their right. Level is on Q-Link bank 1, CV Channel on bank 2.
+- The parameter "MIDI To Hub Ins" is now "MIDI To Patch Ins". Its id does not change, so projects keep its value.
+- The SETUP help lines show the Keys and Pads input maps. The CV Out help line is removed.
 - The pack ABI number is in `kit/kit.json`. The build stops if the 4ms commit in `kit/kit.json` is not the vendored commit.
 - The Gen2 engine is compiled with default symbol visibility. metampc.so exports the 4ms plugin API, has the soname `metampc.so` and is linked with `-Bsymbolic`. metaMPC FX still exports only `VSTPluginMain`. CPU on the MPC One G2 is the same as 0.1.0 within the measurement noise.
 

@@ -2,7 +2,7 @@
 
 ## metaMPC FX gets no MIDI
 
-The MPC sends no MIDI to effect plugins (MPC Plugin SDK documentation). In metaMPC FX, notes, CCs and MIDI To Hub Ins (Keys, Pads) do nothing. Patches that need notes stay silent unless they play on their own.
+The MPC sends no MIDI to effect plugins (MPC Plugin SDK documentation). In metaMPC FX, notes, CCs and MIDI To Patch Ins (Keys, Pads) do nothing. Patches that need notes stay silent unless they play on their own.
 
 ## Levels above 0 dBFS
 

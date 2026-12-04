@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Finish the built skin: the plugin's name and every baked word in Titillium Web, large.
+"""Finish the built skin: the plugin's name and every baked word in Titillium Web.
 
     python3 tools/post_skin.py "<skin dir>/Plugin Skins" "<plugin name>"
 
@@ -8,9 +8,9 @@ The plugin name is in Titillium Web SemiBold, as MPC's own text.
 MPC draws live text only in Titillium Web or Roboto (mpc-vst-plugins docs/NOTES.md "Skin fonts"); shadow_art bakes
 static text in a small bitmap font. So this script draws, into the skin's images:
   - the plugin name, top left of every page (sh_bg_<n>.png), in Titillium Web SemiBold;
-  - the SETUP page's group names and help lines (TEXTS below), in Titillium Web Bold;
+  - the SETUP page's row headings and help lines (TEXTS below), in Titillium Web Bold;
   - the option captions of every option row (sh_seg_<key>_<n>_<on|off>.png) and every button caption
-    (sh_btn_<key>_<LABEL>_<on|off>.png), in Titillium Web Bold, as large as the box allows.
+    (sh_btn_<key>_<LABEL>_<on|off>.png), in Titillium Web Bold, CAPTION_PX or smaller to fit the box.
 Both fonts are SIL OFL 1.1 (art/fonts/OFL-*.txt).
 """
 import json
@@ -26,16 +26,19 @@ SANS_NAME = os.path.join(ROOT, "art", "fonts", "TitilliumWeb-SemiBold.ttf")
 NAME_BOX = (20, 8, 450, 90)   # skin pixels: left of the patch stepper (layout.conf: stepper cx=770 w=600)
 INK = DIM = (255, 255, 255)   # all text pure white: readable on the Force screen
 SS = 4
+CAPTION_PX = 28   # option and button captions (SETUP)
 
 # page index -> [(x, y, anchor, size, colour, text)], skin pixels (layout.conf y - 86)
+# SETUP: the row headings (26 px) at the left of each row, then the help lines (24 px)
 TEXTS = {
     1: [
-        (640, 136, "mm", 34, DIM, "CV OUT"),
-        (250, 360, "mm", 34, DIM, "WI-FI RECEIVE"),
-        (640, 252, "mm", 34, DIM, "MIDI TO HUB INS"),
-        (560, 536, "lm", 29, DIM, "Patches: a metaMPC folder on internal"),
-        (560, 572, "lm", 29, DIM, "storage, an SD card or USB, then RESCAN."),
-        (560, 608, "lm", 29, DIM, "CV Out: patch outs 3-8 on the metaMPC port."),
+        (24, 148, "lm", 26, DIM, "OUTPUT"),
+        (24, 256, "lm", 26, DIM, "MIDI TO PATCH INPUTS"),
+        (24, 364, "lm", 26, DIM, "CV OUT"),
+        (24, 472, "lm", 26, DIM, "WI-FI RECEIVE"),
+        (24, 552, "lm", 24, DIM, "Patches: a metaMPC folder on internal storage, an SD card or USB, then RESCAN."),
+        (24, 578, "lm", 24, DIM, "KEYS: Gate In 1 gate, Gate In 2 trigger, In 3 pitch, In 4 velocity."),
+        (24, 604, "lm", 24, DIM, "PADS: notes 36-43 gate Gate In 1-2, In 3-6, In 1-2."),
     ],
 }
 
@@ -80,7 +83,7 @@ def caption(path, text, fill, ink):
     plate = Image.new("RGBA", (w * SS, h * SS), (0, 0, 0, 0))
     d = ImageDraw.Draw(plate)
     d.rounded_rectangle((0, 0, w * SS - 1, h * SS - 1), radius=6 * SS, fill=fill + (255,))
-    size = min(h * 0.58, 38)
+    size = min(h * 0.58, CAPTION_PX)
     while d.textlength(text, font=font(SANS, size)) > (w - 16) * SS and size > 12:
         size -= 1
     d.text((w * SS // 2, h * SS // 2), text, font=font(SANS, size), fill=ink + (255,), anchor="mm")

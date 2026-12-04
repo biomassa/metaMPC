@@ -85,10 +85,21 @@ The plugin lists its factory patches and every `.yml` patch in a folder named **
 2. **USB from a computer.** Copy the files into the metaMPC folder. Then push **RESCAN** on the SETUP page.
 3. **SD card or USB drive** with a metaMPC folder on it. Then push RESCAN.
 
+## SETUP page
+
+The SETUP page has one row for each function:
+
+- **OUTPUT**: the Level knob (Q-Link bank 1), RESCAN and PANIC.
+- **MIDI TO PATCH INPUTS**: Off, Keys or Pads (see below).
+- **CV OUT**: Off, Notes + CC or CC only, and the CV Channel knob (Q-Link bank 2).
+- **WI-FI RECEIVE**: Off or On, the address and the status.
+
+Under the rows, help lines tell where to put patches and show the Keys and Pads input maps.
+
 ## MIDI, clock and CV
 
 - **MIDI from the track** (instrument only) goes to the hub's MIDI sources as on the MetaModule: notes, gates, velocity, aftertouch, pitch bend, CCs and the patch's MIDI maps. The MPC's tempo and play/stop go to the patch as MIDI clock, start and stop.
-- **MIDI To Hub Ins** (SETUP page), for patches that you play with CV and gates:
+- **MIDI To Patch Ins** (SETUP page), for patches that you play with CV and gates:
   - *Keys* (default): Gate In 1 is a gate while you hold a note. Gate In 2 is a trigger on each note. In 3 is the pitch (1 V/oct, 0 V = C4). In 4 is the velocity.
   - *Pads*: notes 36-43 (the first pad row) gate Gate In 1, Gate In 2, In 3, In 4, In 5, In 6, In 1 and In 2 (the last two on the instrument only).
 - **CV Out** (SETUP page): the patch's Out 3-8 go out on a MIDI port of the plugin, named "metaMPC" ("CV Out").
