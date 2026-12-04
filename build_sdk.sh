@@ -22,6 +22,8 @@ CXXFLAGS_COMMON=(-std=c++17 -O2 -fPIC -fvisibility=hidden -w -I"$SDK/framework" 
 
 # 1. params.h and the skin (gen_vst.py), then our knobs and lettering
 mkdir -p build/hosttools build/sdk
+# metaMPC FX: its params and layout from metaMPC's, without Direct CV (fx/gen2/vst.json names them)
+python3 tools/fx_variant.py fx/gen2/build
 [ -x build/hosttools/shadow_art ] || gcc -O2 -w -I"$MPC_VST/tools/vendor/force-shadow/tools" -x c -o build/hosttools/shadow_art "$MPC_VST/tools/shadow_art.c" -lm
 for p in "${PLUGINS[@]}"; do
   IFS=: read -r name gdir _ _ _ _ _ <<<"$p"

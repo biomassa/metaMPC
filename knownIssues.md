@@ -22,9 +22,13 @@ The SDK host simulator (`host_sim`) reports these results. Meta4MPCXXL's wrapper
 
 - Silence: the test note comes before the patch has loaded on its worker thread.
 - State round trip FAIL on Page and Patch: the plugin restores the patch and the page asynchronously, after the simulator reads them back.
+- State round trip FAIL on popup list parameters ("CV1 Source List" and others, metaMPC only): the project does not keep an open list. A restore closes all lists.
 
 ## Not tested yet
 
-- CV Out on the MPC One G2.
+- CV Out (MIDI modes) on the MPC One G2.
+- Direct CV on the MPC: the CPU load and the time from a hub output change to the jack.
+- Direct CV with all 8 outputs changing in each 2.9 ms slot (about 2750 values each second): paramBridge queue overflow, the load on the panel MIDI connection, and the response of the MPC screen.
+- Whether a value that metaMPC sets marks the project as changed.
 - Two or more instances at the same time.
 - The other Gen2 devices (MPC Live III, MPC XL, MPC Key 37 G2).

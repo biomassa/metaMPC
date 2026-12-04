@@ -1,0 +1,75 @@
+// metaMPC: Direct CV. The patch's hub Out 3-8 drive the MPC's CV outputs through a CV track, without MIDI.
+//
+// A CV track's program has the parameters "CV Out 1" .. "CV Out 8" (MPC parameter ids 1417-1424, value 0..1 = 0..5 V
+// at the jack, measured on an MPC One G2). paramBridge (loaded in-process, /data/mpc-addins/paramBridge) sets them.
+// The MPC writes the jacks once per 128-frame block (2.9 ms at 44.1 kHz, measured), so a thread of this class's own
+// sends at most one value per output per 2.9 ms, and only when it moved 1 mV or more since the last value sent.
+// An output that is not driven (source OFF, mode not DIRECT, no patch) keeps its last value.
+//
+// Per output (CV Out 1-8): a source (Off, hub Out 3 .. Out 8) and a voltage map:
+//   1:1      0..5 V in -> 0..5 V (clipped)
+//   +-5      -5..+5 V  -> 0..5 V
+//   0-10     0..10 V   -> 0..5 V
+//   +-10     -10..+10 V -> 0..5 V
+// The track: Auto (the first CV track of the project) or a track number; checked once per second.
+// The audio thread only stores the latest hub output values (sample()); it never calls paramBridge.
+#pragma once
+#include <atomic>
+#include <condition_variable>
+#include <mutex>
+#include <thread>
+
+namespace MetaMPC
+{
+
+class CvDirect {
+public:
+	static constexpr int Outputs = 8, Sources = 6, Maps = 4, MaxTrack = 32;
+	// found(): a track number, or one of these
+	static constexpr int NotChecked = -2, NoBridge = -1, NoTrack = 0;
+
+	CvDirect();
+	~CvDirect();
+
+	void set_active(bool on); // CV OUT mode DIRECT
+	bool active() const {
+		return active_.load(std::memory_order_relaxed);
+	}
+	void set_source(int out, int src); // src: 0 = Off, 1..6 = hub Out 3..8
+	void set_map(int out, int map);
+	void set_track(int t); // 0 = Auto, 1..MaxTrack
+	int source(int out) const {
+		return src_[out].load(std::memory_order_relaxed);
+	}
+	int map(int out) const {
+		return map_[out].load(std::memory_order_relaxed);
+	}
+	int track() const {
+		return track_.load(std::memory_order_relaxed);
+	}
+	int found() const {
+		return found_.load(std::memory_order_relaxed);
+	}
+
+	// audio thread: hub Out 3..8 in volts
+	void sample(const float *volts6) {
+		for (int k = 0; k < Sources; k++)
+			volts_[k].store(volts6[k], std::memory_order_relaxed);
+	}
+
+private:
+	std::atomic<float> volts_[Sources];
+	std::atomic<int> src_[Outputs], map_[Outputs];
+	std::atomic<int> track_{0}, found_{NotChecked};
+	std::atomic<bool> active_{false}, quit_{false};
+	std::atomic<unsigned> settings_{0}; // bumped by every setting change: the thread sends every output afresh
+
+	std::thread thr_;
+	std::mutex mx_;
+	std::condition_variable wake_;
+	void start();
+	void notify();
+	void run();
+};
+
+} // namespace MetaMPC

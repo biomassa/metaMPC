@@ -21,10 +21,21 @@ The history before 0.1.0 is the history of Meta4MPCXXL by L'Cronx. It is in the 
 - A brand pack finds its own files in its pack folder (`asset::plugin()`).
 - A brand writes its own files (`asset::user()`) to `/storage/metaMPC/userFiles/<Brand>/`.
 - A module looks for its samples in the folder of the patch file, as on the MetaModule. A path on a drive of the MPC is used as it is.
+- Direct CV (metaMPC only): the CV OUT mode Direct sends the hub Out 3-8 to the CV outputs of the MPC through a CV track and paramBridge, without MIDI. At most one value each 2.9 ms for each output, only when it changed by 1 mV or more.
+- CV OUT page (metaMPC only): CV TRACK (AUTO or 1-32) with the track found, and for each output CV 1-8 a source (OFF, OUT 3-8) and a map (1:1, ±5, 0-10, ±10). New parameters at the end of the list: CV1 Source to CV8 Source, CV1 Map to CV8 Map, CV Track, CV Track Found. The project keeps the settings.
+- The VST2 layer (`src/sdk_vst.cc`) supports popup lists. A pick closes the list. A project restore closes all lists.
+- `tools/fx_variant.py`: makes the parameter list and the layout of metaMPC FX from those of metaMPC. `build_sdk.sh` runs it.
 
 ### Changed
 
+- New look for metaMPC and metaMPC FX, as the blackdingus seqs: page `1e1d1e`; the selected option, button and list tile amber `d9a64d` with dark text; other options and buttons `3a3a3c` with light text; fields and readouts `262628` with a 2 px `6a6a6c` border; square corners. The words in the pictures are in Helvetica (DejaVu Sans on Linux). PANIC stays red. The knobs keep their design and colours.
+- The hub's small knobs u-z on the PATCH page have a 22 px face (was 24 px).
+- The lists of the CV OUT page (CV TRACK, CV 1-8 source) open as a panel in the middle of the page, as in the seqs: a title (`CV TRACK`, `CV 1 SOURCE` to `CV 8 SOURCE`), an X, and the options in columns of 8. A pick, the X or a tap outside the panel closes it. The Q-Link frame is hidden while a panel is open. A one-column panel is as wide as its title.
 - The SETUP page of metaMPC and metaMPC FX has one row for each function: OUTPUT, MIDI TO PATCH INPUTS, CV OUT, WI-FI RECEIVE. The text is smaller: row headings 26 px, option and button captions 28 px, help lines 24 px. The Level and CV Channel knobs are smaller and show their name and value at their right. Level is on Q-Link bank 1, CV Channel on bank 2.
+- The pages of metaMPC and metaMPC FX do not show the plugin name.
+- The status line in Direct mode shows `CV TRACK n`, `CV: NO CV TRACK` or `CV: NO PARAMBRIDGE`.
+- Only the patch knobs (K1-K12) are automation targets. The settings are not.
+- In Direct mode, the SETUP page does not show the CV Channel knob.
 - The parameter "MIDI To Hub Ins" is now "MIDI To Patch Ins". Its id does not change, so projects keep its value.
 - The SETUP help lines show the Keys and Pads input maps. The CV Out help line is removed.
 - The pack ABI number is in `kit/kit.json`. The build stops if the 4ms commit in `kit/kit.json` is not the vendored commit.

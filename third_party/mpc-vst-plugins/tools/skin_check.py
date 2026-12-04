@@ -24,11 +24,17 @@ def _rect(b):
     return x, y, w, h
 
 
-def _param(c):
+def _param(c, handle="Data"):
     for m in c.get("handle remapping", {}).get("map", []):
-        if m.get("key") == "Data" and str(m.get("value", "")).startswith("Parameter "):
+        if m.get("key") == handle and str(m.get("value", "")).startswith("Parameter "):
             return int(m["value"].split()[1])
     return None
+
+
+def _params(c):
+    """Every parameter a placed component maps (its Data handle and named ones, such as a panel popup's "Sel")."""
+    return {int(m["value"].split()[1]) for m in c.get("handle remapping", {}).get("map", [])
+            if str(m.get("value", "")).startswith("Parameter ")}
 
 
 def pages(tui):
@@ -73,17 +79,17 @@ def check(skin_dir):
                     out.append("%s: TOUCH %s and %s overlap by %gx%g px" % (where, n1, n2, ox, oy))
         groups = {}   # (param, visibility) -> (options in the group, button ids present)
         for c in kids:
-            p = _param(c)
             for sub in defs.get(c["componentData"]["type"], {}).get("componentsData", []):
                 d = sub["componentData"]
-                if p is not None and d["type"] == "Button" and d["data"].get("numButtonsInGroup", 1) > 1:
+                p = _param(c, d["data"].get("handleName", "Data")) if d["type"] == "Button" else None
+                if p is not None and d["data"].get("numButtonsInGroup", 1) > 1:
                     vis = tuple(sorted(c["bounds"].get("additionalInvalidatingHandles", [])))
                     g = groups.setdefault((p, vis), [d["data"]["numButtonsInGroup"], set()])
                     g[1].add(d["data"]["buttonId"])
         for (p, _), (n, ids) in sorted(groups.items(), key=lambda x: (x[0][0], x[0][1])):
             if ids != set(range(n)):
                 out.append("%s: OPTS  parameter %d shows options %s of 0..%d" % (where, p, sorted(ids), n - 1))
-        bound = {p for _, p, _, _ in controls} | {_param(c) for c in kids}
+        bound = {p for _, p, _, _ in controls} | {p for c in kids for p in _params(c)}
         q = qpages.get((t.get("fnKeyIndex", 0) + 1, t.get("fnKeySubIndex", 0) + 1), {})
         for slot, p in sorted(q.items()):
             if isinstance(p, int) and p >= 0 and p not in bound:

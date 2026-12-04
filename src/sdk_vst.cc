@@ -6,8 +6,11 @@
 //   - Audio is float both ways (meta4_render_f / meta4_process_f in engine.cc). No 16-bit step, no clipping.
 //   - FX: the collecting path (host blocks other than 128 frames) reads each input sample before it writes the
 //     output sample at the same position (in place); the wrapper wrote first.
-//   - Only the features this plugin uses are ported: no popups, MIDI CC/NRPN control, programs, display_rev,
-//     transport key, lfo_bpm or sample-accurate MIDI (all off in vst.json / params.h).
+//   - Only the features this plugin uses are ported: no MIDI CC/NRPN control, programs, display_rev, transport key,
+//     lfo_bpm or sample-accurate MIDI (all off in vst.json / params.h).
+//   - Popups (shadow_skin.py "popup"): the hidden "<key>__open" param (popup_of) is kept here, never sent to the engine,
+//     and set back to 0 (reported to the host) when its option param is set.
+//   - Only the patch knobs (k1, k2, ...) are automatable; every setting answers no to effCanBeAutomated.
 // Everything else (parameter semantics, polling, throttles, the parameter-0 deferral, the chunk) works as in the
 // wrapper, so a project saved with the wrapper build loads here and the other way round.
 //
@@ -73,6 +76,7 @@ struct Wrap {
 	volatile char cc_changed[NPARAMS]; // changed by the engine itself, reported at most every 1024 frames
 	int cc_report;
 	int update_wait;                   // frames until another audioMasterUpdateDisplay may be sent
+	volatile char popup_open[NPARAMS]; // popup_of params: 1 while that popup's option list is shown
 };
 
 const mpc_engine_t *g_api;
@@ -116,6 +120,17 @@ void eng_song_pos(Wrap *w, double ppq, double bpm, int playing, int frames) {
 	pthread_mutex_unlock(&w->lock);
 }
 
+// automatable: the patch knobs k1, k2, ... only (the settings are not automation targets)
+bool automatable(int i) {
+	const char *k = PARAMS[i].key;
+	if (k[0] != 'k' || !k[1])
+		return false;
+	for (const char *c = k + 1; *c; c++)
+		if (!std::isdigit((unsigned char)*c))
+			return false;
+	return true;
+}
+
 float clamp01(float v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
 
 void copy_str(void *dst, const char *src, size_t max) {
@@ -156,6 +171,8 @@ float get_norm(Wrap *w, int i) {
 		return 0;
 	if (i == 0 && w->has_pend0.load(std::memory_order_acquire))
 		return w->pend0;
+	if (PARAMS[i].popup_of >= 0)
+		return w->popup_open[i] ? 1.0f : 0.0f;
 	if (PARAMS[i].string_display) {
 		// a text param's value is not its text: the engine may expose "<key>_on" (list-tile selection)
 		char k2[96];
@@ -184,6 +201,11 @@ void set_param_now(Wrap *w, int i, float n) {
 	if (i < 0 || i >= NPARAMS)
 		return;
 	const param_t *p = &PARAMS[i];
+	if (p->popup_of >= 0) {
+		// a popup's open flag: the skin's field toggles it; it never goes to the engine
+		w->popup_open[i] = n > 0.5f ? 1 : 0;
+		return;
+	}
 	if (p->step_target >= 0) {
 		// a momentary nudge of ANOTHER param (page_prev/next, patch_prev/next): read the target's current value
 		// from the engine and step it. This trigger's own key never goes to the engine.
@@ -267,6 +289,12 @@ void set_param_now(Wrap *w, int i, float n) {
 	}
 	norm_to_str(p, n, buf, sizeof buf);
 	eng_set(w, p->key, buf);
+	// an option picked in a popup's list: close the list (reported to the host in housekeeping)
+	for (int j = 0; j < NPARAMS; j++)
+		if (PARAMS[j].popup_of == i && w->popup_open[j]) {
+			w->popup_open[j] = 0;
+			w->changed[j] = 1;
+		}
 	if (p->momentary && n > 0.5f)
 		w->holdFrames[i] = p->hold_ms > 0 ? (int)(p->hold_ms * 44.1f) : 1;
 	// no UpdateDisplay for a plain host write (MPC rebuilds its screen on each one); "refresh_display" opts in
@@ -515,7 +543,7 @@ VstIntPtr dispatcher(AEffect *e, VstInt32 op, VstInt32 idx, VstIntPtr v, void *p
 	case effGetVstVersion:
 		return 2400;
 	case effCanBeAutomated:
-		return idx >= 0 && idx < NPARAMS;
+		return idx >= 0 && idx < NPARAMS && automatable(idx);
 	case effGetParamName:
 		if (idx >= 0 && idx < NPARAMS) {
 			char buf[64], k2[96];
@@ -598,6 +626,12 @@ VstIntPtr dispatcher(AEffect *e, VstInt32 op, VstInt32 idx, VstIntPtr v, void *p
 		w->chunk[v - 1] = 0;
 		w->has_pend0.store(0, std::memory_order_release); // a restore sets parameter 0 too
 		eng_set(w, "state", w->chunk);
+		// a restore shows every popup closed (the open flags are not part of the state)
+		for (int i = 0; i < NPARAMS; i++)
+			if (PARAMS[i].popup_of >= 0 && w->popup_open[i]) {
+				w->popup_open[i] = 0;
+				w->changed[i] = 1;
+			}
 		return 1;
 	}
 	default:

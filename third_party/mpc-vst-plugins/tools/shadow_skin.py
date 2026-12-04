@@ -126,6 +126,7 @@ CONTROL_KINDS = ("knob", "slider_v", "slider_h", "toggle", "button", "enum_h", "
 LOOK_DEFAULTS = {}         # top-level <group>_<attr>= lines (skin_assets.py), set by apply_theme()
 OPEN_SUFFIX = "__open"     # popup: hidden wrapper-only param, 1 while the option list is shown
 POP_ROW, POP_GAP, POP_PAD = 40, 2, 6
+POP_FIELD_PX = 28.0   # popup field value text (local change: was 26)
 THEME_KEYS = {"bg": "PLATE", "ink": "INK", "ink_dim": "INK_DIM", "accent": "ACCENT", "accent_hi": "ACCENT_HI",
               "seg_active": "SEG_ON", "seg_inactive": "SEG_OFF", "seg_active_tx": "SEG_ON_TX",
               "lcd": "LCD", "line": "LINE", "btn_bg": "BTN_BG", "btn_on": "BTN_ON", "btn_text": "BTN_TEXT", "box": "BOX",
@@ -180,7 +181,7 @@ def parse_layout(path):
     return tabs, top
 
 
-INT_KEYS = ("x", "y", "w", "h", "cx", "cy", "r", "sw", "sh", "rows", "cols", "th", "gap", "cw", "ns", "vs", "bw", "bh")
+INT_KEYS = ("x", "y", "w", "h", "cx", "cy", "r", "sw", "sh", "rows", "cols", "th", "gap", "cw", "ns", "vs", "bw", "bh", "lead")
 
 
 def parse_widget(line):
@@ -400,7 +401,12 @@ def popup_layout(w):
     fx, fy, fw, fh = w["cx"] - w["w"] // 2, w["cy"] - w["h"] // 2, w.get("cw") or w["w"], w["h"]   # cw=: option cell width
     below, above = Y_OFF + H - (fy + fh + 4), fy - 4 - Y_OFF
     groups = w.get("groups")
-    if groups:
+    lead = w.get("lead", 0)   # lead=N (local change): the first N options on a row of their own above a row-major grid
+    if lead and not groups:
+        cols = w.get("cols") or 8
+        rows = 1 + -(-(n - lead) // cols)
+        ph = rows * (POP_ROW + POP_GAP) - POP_GAP + 2 * POP_PAD
+    elif groups:
         rows = min(POP_GROUP_ROWS, max(g[1] for g in groups))
         cols = sum(-(-g[1] // rows) for g in groups)
         ph = (rows + 1) * (POP_ROW + POP_GAP) - POP_GAP + 2 * POP_PAD
@@ -419,6 +425,11 @@ def popup_layout(w):
         py = Y_OFF   # nothing fits beside the field: the list covers it (a pick still closes it)
     px = max(0, min(fx, W - pw))
     step = POP_ROW + POP_GAP
+    if lead and not groups:
+        opts = [(px + POP_PAD + o * (fw + POP_GAP), py + POP_PAD, fw, POP_ROW) for o in range(lead)]
+        opts += [(px + POP_PAD + (o % cols) * (fw + POP_GAP), py + POP_PAD + (1 + o // cols) * step, fw, POP_ROW)
+                 for o in range(n - lead)]
+        return (px, py, pw, ph), opts, []
     if not groups:
         opts = [(px + POP_PAD + (o // rows) * (fw + POP_GAP), py + POP_PAD + (o % rows) * step, fw, POP_ROW) for o in range(n)]
         return (px, py, pw, ph), opts, []
@@ -436,6 +447,113 @@ def popup_panel(w):
     """(panel rect, [option rects]) of popup_layout()."""
     panel, opts, _ = popup_layout(w)
     return panel, opts
+
+
+# ---- popup panel=1 (local change, metaMPC): the seqs' list panel (blackdingus percSeq/scalaSeq skin_ui.popup_panel) ----
+# Centred on the page: the title at the top left, an X at the top right, the options 150 x 56 px in columns of 8 (first column
+# top to bottom, then the next). A full-page catcher under the panel closes it on a tap outside; the X closes it; a pick sets
+# the option and the wrapper closes it. All in one component with hideQLinkBounds (SDK ui-reference 4.1), shown while
+# "<key>__open" is 1. Pictures in the seqs' Helvetica (their text_png); the title is a fixed-text label.
+PANEL_FILL, PANEL_LINE = (0x26, 0x26, 0x28), (0x6a, 0x6a, 0x6c)
+PANEL_ON, PANEL_OFF, PANEL_DARK, PANEL_INK = (0xd9, 0xa6, 0x4d), (0x3a, 0x3a, 0x3c), (0x1e, 0x1d, 0x1e), (0xe4, 0xe4, 0xe6)
+PANEL_BW, PANEL_BW_LONG, PANEL_BH, PANEL_GAP, PANEL_ROWS = 150, 170, 56, 8, 8
+PANEL_OPT_PX, PANEL_TITLE_PX, PANEL_X_PX = 28, 34, 24
+PANEL_FONTS = ["/System/Library/Fonts/Helvetica.ttc", "/System/Library/Fonts/HelveticaNeue.ttc",
+               "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"]   # the seqs' picture fonts
+
+
+def _panel_font(size):
+    from PIL import ImageFont
+    for p in PANEL_FONTS:
+        if os.path.exists(p):
+            return ImageFont.truetype(p, size)
+    return ImageFont.load_default()
+
+
+# measures the title (the MPC draws it in Titillium Web Regular; SemiBold is a little wider, so it fits)
+PANEL_TITLE_FONT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..",
+                                                 "art", "fonts", "TitilliumWeb-SemiBold.ttf"))
+
+
+def seq_panel_layout(options, title=""):
+    """(panel x, y, w, h) in skin coords and [option rects] (skin coords) for the option texts.
+    A one-column panel too narrow for its title grows to fit it, and its buttons fill the width."""
+    from PIL import Image, ImageDraw, ImageFont
+    n = len(options)
+    d = ImageDraw.Draw(Image.new("RGBA", (1, 1)))
+    f = _panel_font(PANEL_OPT_PX)
+    bw = PANEL_BW_LONG if max(d.textlength(o, font=f) for o in options) > PANEL_BW - 12 else PANEL_BW
+    cols, rows = -(-n // PANEL_ROWS), min(PANEL_ROWS, n)
+    if cols == 1 and title:
+        tf = (ImageFont.truetype(PANEL_TITLE_FONT, PANEL_TITLE_PX) if os.path.exists(PANEL_TITLE_FONT)
+              else _panel_font(PANEL_TITLE_PX))
+        need = 16 + int(d.textlength(title, font=tf)) + 8 + 52   # title, a gap, the X and its margin
+        bw = max(bw, need - 32)
+    pw = cols * bw + (cols - 1) * PANEL_GAP + 32
+    ph = 56 + rows * PANEL_BH + (rows - 1) * PANEL_GAP + 24
+    px, py = (W - pw) // 2, max(0, (H - ph) // 2)
+    opts = [(px + 16 + (o // PANEL_ROWS) * (bw + PANEL_GAP), py + 56 + (o % PANEL_ROWS) * (PANEL_BH + PANEL_GAP),
+             bw, PANEL_BH) for o in range(n)]
+    return (px, py, pw, ph), opts
+
+
+def _plate_png(skin_dir, name, w, h, fill, line=None, text="", ink=None, size=PANEL_OPT_PX):
+    """A filled box (2 px border if line) with centred text, drawn as the seqs' text_png."""
+    from PIL import Image, ImageDraw
+    im = Image.new("RGBA", (w, h), fill + (255,))
+    d = ImageDraw.Draw(im)
+    if line:
+        d.rectangle([0, 0, w - 1, h - 1], outline=line + (255,), width=2)
+    if text:
+        f = _panel_font(size)
+        b = d.textbbox((0, 0), text, font=f)
+        d.text(((w - (b[2] - b[0])) / 2 - b[0], (h - (b[3] - b[1])) / 2 - b[1]), text, font=f, fill=ink + (255,))
+    im.save(os.path.join(skin_dir, name))
+    return name
+
+
+def popup_seq_panel(t, w, name, oi, i, defs, skin_dir):
+    """The placed panel component of a panel=1 popup (see above). oi = the "__open" param, i = the option param.
+    title=: the panel's heading (fixed text, the seqs' title font and colour)."""
+    n = len(w["options"])
+    (px, py, pw, ph), orects = seq_panel_layout(w["options"], w.get("title", ""))
+    kids = []
+    catch = write_hit_png(skin_dir, W, H)   # a tap outside the panel: "__open" = 0
+    kids.append(_sub("Button", {"version": 2, "onImage": catch, "offImage": catch, "buttonId": 0, "numButtonsInGroup": 2,
+                                "handleName": "Data", "gestureBehaviour": "Instant"}, _bounds(0, 0, W, H), "Outside"))
+    bg = _plate_png(skin_dir, "sh_ppanel_%dx%d.png" % (pw, ph), pw, ph, PANEL_FILL, PANEL_LINE)
+    kids.append(_sub("Button", {"version": 2, "onImage": bg, "offImage": bg, "buttonId": 1, "numButtonsInGroup": 2,
+                                "handleName": "Data", "gestureBehaviour": "Instant"}, _bounds(px, py, pw, ph), "Panel"))
+    title = w.get("title", "")
+    if title:
+        # the option parameter's name, renamed with WithName[] (ui-reference handle prefixes), as the seqs draw their
+        # panel titles: a "Text" label was not drawn on an MPC One G2
+        kids.append(_sub("Label", {"version": 1, "textStyle": {"version": 1, "font": {"version": 1, "name": "Titillium Web",
+                                                                                   "style": "Regular", "height": float(PANEL_TITLE_PX)},
+                                                             "colour": "ffb4b2a9", "justification": "left verticallyCentred",
+                                                             "case": "Original"},
+                                   "type": "Name", "handleName": "WithName[%s]/Parameter %d" % (title, i)},
+                         _bounds(px + 16, py + 6, pw - 80, 44, focus="No"), "Title"))
+    x_img = _plate_png(skin_dir, "sh_ppx.png", 44, 44, PANEL_OFF, text="X", ink=PANEL_INK, size=PANEL_X_PX)
+    kids.append(_sub("Button", {"version": 2, "onImage": x_img, "offImage": x_img, "buttonId": 0, "numButtonsInGroup": 2,
+                                "handleName": "Data", "gestureBehaviour": "Instant"}, _bounds(px + pw - 52, py + 6, 44, 44), "Close"))
+    for o, (ox, oy, ow, oh) in enumerate(orects):
+        txt = w["options"][o]
+        on = _plate_png(skin_dir, "sh_ppo_%d_%s_%d_on.png" % (t, w["key"], o), ow, oh, PANEL_ON, text=txt, ink=PANEL_DARK)
+        off = _plate_png(skin_dir, "sh_ppo_%d_%s_%d_off.png" % (t, w["key"], o), ow, oh, PANEL_OFF, text=txt, ink=PANEL_INK)
+        kids.append(_sub("Button", {"version": 2, "onImage": on, "offImage": off, "buttonId": o, "numButtonsInGroup": n,
+                                    "handleName": "Sel", "gestureBehaviour": "Instant"}, _bounds(ox, oy, ow, oh), "Option %d" % o))
+    key = "shPopSeqPanel_%d_%s" % (t, w["key"])
+    d = _local(key, [], kids)
+    v = d["value"]
+    v["disableCoarseDataWheel"] = True   # as the seqs' panel
+    v["hideQLinkBounds"] = True
+    v["componentsData"] = v.pop("componentsData")   # keep the documented key order (ui-reference 4.1)
+    defs[key] = d
+    c = _placed(key, "%s list" % name, oi, 0, Y_OFF, W, H, focus="Children", extra={"Sel": i})
+    c["bounds"]["showWhenDataModelInvalid"] = "Show"
+    c["bounds"]["additionalInvalidatingHandles"] = ["IndexedEnabling/1/2/Parameter %d" % oi]
+    return c
 
 
 def mix_hex(a, b, t):
@@ -654,10 +772,14 @@ def _action(on, handler, extra="", handle="Data"):
 
 def _local(key, actions, children):
     clear = {"version": 1, "colour": "0", "image": ""}
-    return {"key": key, "value": {"version": 4, "actions": actions,
-                                  "backgroundData": {"version": 1, "focussed": clear, "unfocussed": clear},
-                                  "ignoreMousePresses": False, "disableCoarseDataWheel": False, "repeats": 1,
-                                  "hideQLinkBounds": not QLINK_COLUMNS, "componentsData": children}}
+    v = {"version": 4, "actions": actions, "backgroundData": {"version": 1, "focussed": clear, "unfocussed": clear},
+         "ignoreMousePresses": False, "disableCoarseDataWheel": False, "repeats": 1}
+    if not QLINK_COLUMNS:
+        v["hideQLinkBounds"] = True
+    # (local change, metaMPC) with Q-Link outlines on, the key is left out (default false), as the blackdingus seqs do:
+    # a panel's hideQLinkBounds true did not hide the outline on an MPC One G2 while every other component said false
+    v["componentsData"] = children
+    return {"key": key, "value": v}
 
 
 def _focus(w, h):
@@ -1149,13 +1271,16 @@ def build(layout_path, params, skin_dir, art_bin, png_from_ppm):
                     key = "shPopFieldW_%dx%d%s" % (rw, rh, csfx)
                     defs.setdefault(key, _local(key, [_action("Mouse Down", "Toggle Switch", handle="Open"),
                                                       _action("Enter Pressed", "Toggle Switch", handle="Open")],
-                                                [_focus(rw, rh), _value_label(8, 0, rw - 44, rh, 26.0, acc, handle="Text")]))
+                                                [_focus(rw, rh), _value_label(8, 0, rw - 44, rh, POP_FIELD_PX, acc, handle="Text")]))
                     kids.append(_placed(key, name, i, x, y, rw, rh, extra={"Text": i, "Open": oi}))
                 else:
                     key = "shPopField_%dx%d%s" % (rw, rh, csfx)
                     defs.setdefault(key, _local(key, [_action("Mouse Down", "Toggle Switch"), _action("Enter Pressed", "Toggle Switch")],
-                                                [_focus(rw, rh), _value_label(8, 0, rw - 44, rh, 26.0, acc, handle="Text")]))
+                                                [_focus(rw, rh), _value_label(8, 0, rw - 44, rh, POP_FIELD_PX, acc, handle="Text")]))
                     kids.append(_placed(key, name, oi, x, y, rw, rh, extra={"Text": i}))
+                if w.get("panel") in ("1", "true", "yes"):
+                    on_top.append(popup_seq_panel(t, w, name, oi, i, defs, skin_dir))
+                    continue
                 (px, py, pw, ph), orects = popup_panel(w)
                 shown = "IndexedEnabling/1/2/Parameter %d" % oi
                 panel = "sh_pop_%d_%s" % (t, w["key"])
@@ -1357,7 +1482,7 @@ def build(layout_path, params, skin_dir, art_bin, png_from_ppm):
                 "backgroundData": {"version": 1, "focussed": {"version": 1, "colour": "ff" + PLATE, "image": ""},
                                    "unfocussed": {"version": 1, "colour": "ff" + PLATE, "image": ""}},
                 "ignoreMousePresses": False, "disableCoarseDataWheel": False, "repeats": 1,
-                "hideQLinkBounds": not QLINK_COLUMNS,
+                **({} if QLINK_COLUMNS else {"hideQLinkBounds": True}),
                 "componentsData": [c for c in kids if title in kid_banks.get(id(c), {title})]}}
 
     for img, sw_, sh_, vert, lid, nfr in sorted(sliders):

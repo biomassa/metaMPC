@@ -24,7 +24,7 @@ MM = "third_party/metamodule"
 ENGINE_SOURCES = ["src/pages.cc", "src/packs.cc"]
 # metaMPC sources that use only the C library and POSIX: compiled WITHOUT MetaModule's include dirs, whose plugin
 # SDK has its own dirent.h/stdio replacements for the hardware (they shadowed opendir() and the library came up empty).
-PLAIN_SOURCES = ["src/library.cc", "src/cv_port.cc", "src/wifi.cc"]
+PLAIN_SOURCES = ["src/library.cc", "src/cv_port.cc", "src/cv_direct.cc", "src/wifi.cc"]
 # compiled once per plugin: metaMPC (instrument) and metaMPC FX (effect)
 VARIANTS = {"inst": [], "fx": ["-DMETAMPC_FX"]}
 # metaMPC's own sources take the flags 4ms used for the patch player itself, so every header they share is

@@ -20,7 +20,7 @@ from PIL import Image, ImageDraw, ImageFilter
 FRAMES = 128
 SS = 4                      # supersampling
 SWEEP = math.radians(300)   # -150 .. +150 degrees
-PANEL = (14, 14, 14)
+PANEL = (0x1e, 0x1d, 0x1e)   # the page background (layout theme_bg)
 TICK = (138, 138, 138)
 FLUTES = 24
 CAP = 0.72              # cap radius / body radius
@@ -39,7 +39,7 @@ KNOBS = {
     50: ("#ffffff", "#bdbdbd", 44),   # SETUP page
     46: ("#ffffff", "#bdbdbd", 34),   # Gen2 SETUP page (layout.gen2.conf): white, PATCH knob size
     # Gen2 layout (layout.gen2.conf): 12 smaller knobs in the MetaModule hub's colours, A-F and again u-z
-    # (face 34 px in strips of 90-100 px, 24 px in strips of 70-80 px; the radius picks the colour)
+    # (face 34 px in strips of 90-100 px, 22 px in strips of 70-80 px; the radius picks the colour)
     45: ("#e5352b", "#a8221a", 34),   # A / u red
     44: ("#f2d11b", "#ad940c", 34),   # B / v yellow
     43: ("#1fc3d6", "#138899", 34),   # C / w cyan
@@ -47,12 +47,12 @@ KNOBS = {
     41: ("#f5843a", "#b8561a", 34),   # E / y orange
     40: ("#3fb04a", "#267a2f", 34),   # F / z green
     # the hub's small knobs u-z on knob-set pages
-    35: ("#e5352b", "#a8221a", 24),   # u red
-    34: ("#f2d11b", "#ad940c", 24),   # v yellow
-    33: ("#1fc3d6", "#138899", 24),   # w cyan
-    32: ("#e05aa0", "#a83a73", 24),   # x pink
-    31: ("#f5843a", "#b8561a", 24),   # y orange
-    30: ("#3fb04a", "#267a2f", 24),   # z green
+    35: ("#e5352b", "#a8221a", 22),   # u red
+    34: ("#f2d11b", "#ad940c", 22),   # v yellow
+    33: ("#1fc3d6", "#138899", 22),   # w cyan
+    32: ("#e05aa0", "#a83a73", 22),   # x pink
+    31: ("#f5843a", "#b8561a", 22),   # y orange
+    30: ("#3fb04a", "#267a2f", 22),   # z green
 }
 
 

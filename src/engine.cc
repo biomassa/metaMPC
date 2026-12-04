@@ -3,13 +3,14 @@
 // The patch player is 4ms's own (firmware/src/patch_play, vendored in third_party/metamodule), the code their
 // headless simulator runs. This file is the MPC side: the wrapper's engine contract (mpc-vst-plugins wrapper/engine.h),
 // one worker thread per instance for scanning and loading patches, MIDI from the track into the patch, the host's
-// tempo as MIDI clock, the Q-Link pages (pages.cc) and the CV port (cv_port.cc).
+// tempo as MIDI clock, the Q-Link pages (pages.cc), the CV port (cv_port.cc) and Direct CV (cv_direct.cc, metaMPC only).
 //
 // Built twice: metaMPC (instrument) and, with -DMETAMPC_FX, metaMPC FX (effect: the track's audio goes into the
 // patch's In 1 / In 2).
 extern "C" {
 #include "engine.h"
 }
+#include "cv_direct.hh"
 #include "cv_port.hh"
 #include "library.hh"
 #include "packs.hh"
@@ -142,6 +143,10 @@ struct Inst {
 	Midi::MessageParser parser;
 	CvPort cv;
 	unsigned cv_count = 0;
+	// parameter "cv_mode": 0 Off, 1 Notes + CC, 2 CC only (the CV port), 3 Direct (metaMPC only: cv_direct.cc)
+	static constexpr int CvModeDirect = 3, CvModeMax = IsFx ? 2 : CvModeDirect;
+	int cv_mode = 0;
+	CvDirect direct;
 	// bits: 0..SlotsPerPage-1 = k1..kN, then page, then patch
 	// and, with 12 slots (Gen2 layout), "ks_page": the skin draws slots 7-12 as the hub's small knobs on knob-set pages
 	static constexpr bool HasKsPage = SlotsPerPage >= HubKnobs;
@@ -652,6 +657,12 @@ struct Inst {
 				cv_count = 0;
 			}
 		}
+		if (!IsFx && direct.active()) {
+			// Direct CV: the value at the end of the block (the MPC writes the jacks once per 128-frame block)
+			for (unsigned k = 0; k < 6; k++)
+				cvv[k] = player.get_panel_output(2 + k);
+			direct.sample(cvv);
+		}
 		pulses.clear();
 		drain_patch_midi_out();
 
@@ -712,8 +723,25 @@ struct Inst {
 			return;
 		}
 		if (!std::strcmp(key, "cv_mode")) {
-			cv.set_mode((int)std::lround(v));
+			set_cv_mode((int)std::lround(v));
 			return;
+		}
+		if (!IsFx) {
+			if (!std::strcmp(key, "cv_track")) {
+				direct.set_track((int)std::lround(v));
+				return;
+			}
+			int o = key_index(key, "cv");
+			if (o >= 1 && o <= CvDirect::Outputs) {
+				if (!std::strcmp(key + 3, "_src")) {
+					direct.set_source(o - 1, (int)std::lround(v));
+					return;
+				}
+				if (!std::strcmp(key + 3, "_map")) {
+					direct.set_map(o - 1, (int)std::lround(v));
+					return;
+				}
+			}
 		}
 		if (!std::strcmp(key, "cv_chan")) {
 			cv.set_channel((int)std::lround(v));
@@ -748,6 +776,33 @@ struct Inst {
 				Pages::set(*it, v, *cur->player);
 			return;
 		}
+	}
+
+	void set_cv_mode(int m) {
+		cv_mode = m < 0 || m > CvModeMax ? 0 : m;
+		cv.set_mode(cv_mode == CvModeDirect ? CvPort::Off : cv_mode);
+		direct.set_active(cv_mode == CvModeDirect);
+	}
+
+	// Direct CV: what the track search found, for the status line ("CV ...") and the CV OUT page
+	std::string direct_status() {
+		const int f = direct.found();
+		if (f > 0)
+			return "CV TRACK " + std::to_string(f);
+		if (f == CvDirect::NoTrack)
+			return "CV: NO CV TRACK";
+		if (f == CvDirect::NoBridge)
+			return "CV: NO PARAMBRIDGE";
+		return ""; // not checked yet (a moment after the switch to Direct)
+	}
+
+	std::string cv_found_text() {
+		if (cv_mode != CvModeDirect)
+			return "DIRECT IS OFF";
+		const int f = direct.found();
+		if (f > 0)
+			return "TRACK " + std::to_string(f);
+		return f == CvDirect::NotChecked ? std::string{} : std::string{"NO CV TRACK"};
 	}
 
 	void panic() {
@@ -787,7 +842,8 @@ struct Inst {
 			return "";
 		if (!cur->player)
 			return cur->note;
-		const char *cvs = cv.mode() == CvPort::Off ? "CV OFF" : cv.port_open() ? "CV PORT ON" : "CV PORT ...";
+		const std::string cvs = cv_mode == CvModeDirect ? direct_status()
+								: cv.mode() == CvPort::Off ? "CV OFF" : cv.port_open() ? "CV PORT ON" : "CV PORT ...";
 		std::string head = cur->problems.empty() ? std::to_string(cur->modules) + " MODULES" : cur->problems;
 		return head + "   CPU " + std::to_string((int)std::lround(cpu)) + "%   " + cvs;
 	}
@@ -827,8 +883,21 @@ struct Inst {
 		if (!std::strcmp(key, "level"))
 			return out_num(buf, len, level_db);
 		if (!std::strcmp(key, "cv_mode")) {
-			static const char *names[] = {"Off", "Notes + CC", "CC only"};
-			return out_str(buf, len, names[std::clamp(cv.mode(), 0, 2)]);
+			static const char *names[] = {"Off", "Notes + CC", "CC only", "Direct"};
+			return out_str(buf, len, names[std::clamp(cv_mode, 0, CvModeMax)]);
+		}
+		if (!IsFx) {
+			if (!std::strcmp(key, "cv_track"))
+				return out_num(buf, len, direct.track());
+			if (!std::strcmp(key, "cv_found"))
+				return out_str(buf, len, cv_found_text());
+			int o = key_index(key, "cv");
+			if (o >= 1 && o <= CvDirect::Outputs) {
+				if (!std::strcmp(key + 3, "_src"))
+					return out_num(buf, len, direct.source(o - 1));
+				if (!std::strcmp(key + 3, "_map"))
+					return out_num(buf, len, direct.map(o - 1));
+			}
 		}
 		if (!std::strcmp(key, "cv_chan"))
 			return out_num(buf, len, cv.channel());
@@ -889,9 +958,18 @@ struct Inst {
 	std::string get_state() {
 		std::string s = "metaMPC 1\n";
 		char b[128];
-		std::snprintf(b, sizeof b, "level=%.3g\ncvm=%d\ncvc=%d\nwifi=%d\nmins=%d\npage=%u\n", level_db, cv.mode(),
+		std::snprintf(b, sizeof b, "level=%.3g\ncvm=%d\ncvc=%d\nwifi=%d\nmins=%d\npage=%u\n", level_db, cv_mode,
 					  cv.channel(), wifi.enabled() ? 1 : 0, midi_ins, page);
 		s += b;
+		if (!IsFx) {
+			// Direct CV: cvs = sources, cvp = maps (CV Out 1-8), cvt = track (0 = Auto)
+			std::string cs = "cvs=", cp = "cvp=";
+			for (int o = 0; o < CvDirect::Outputs; o++) {
+				cs += std::to_string(direct.source(o)) + (o + 1 < CvDirect::Outputs ? "," : "\n");
+				cp += std::to_string(direct.map(o)) + (o + 1 < CvDirect::Outputs ? "," : "\n");
+			}
+			s += cs + cp + "cvt=" + std::to_string(direct.track()) + "\n";
+		}
 		if (!cur)
 			return s;
 		s += "rel=" + cur->rel + "\nlabel=" + cur->label + "\n";
@@ -942,7 +1020,22 @@ struct Inst {
 			if (k == "level")
 				level_db = std::clamp((float)std::atof(v.c_str()), -24.f, 12.f);
 			else if (k == "cvm")
-				cv.set_mode(std::atoi(v.c_str()));
+				set_cv_mode(std::atoi(v.c_str()));
+			else if (!IsFx && (k == "cvs" || k == "cvp")) {
+				int o = 0;
+				for (const char *c = v.c_str(); *c && o < CvDirect::Outputs; o++) {
+					const int x = std::atoi(c);
+					if (k == "cvs")
+						direct.set_source(o, x);
+					else
+						direct.set_map(o, x);
+					const char *comma = std::strchr(c, ',');
+					if (!comma)
+						break;
+					c = comma + 1;
+				}
+			} else if (!IsFx && k == "cvt")
+				direct.set_track(std::atoi(v.c_str()));
 			else if (k == "cvc")
 				cv.set_channel(std::atoi(v.c_str()));
 			else if (k == "mins") {

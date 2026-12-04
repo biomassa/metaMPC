@@ -25,7 +25,7 @@ The sound comes from the work of these people and companies:
 - **sd88me**: [mpc-vst-plugins](https://github.com/sd88me/mpc-vst-plugins) (MIT). Its skin generator (`gen_vst.py`, `shadow_skin.py` and the force-shadow renderer) makes the screen skin. `src/sdk_vst.cc` is a C++ port of its VST2 wrapper (`vst2_wrap.c`). The copied files are in `third_party/mpc-vst-plugins/`, with their licence.
 - **inMusic Brands**: the MPC Plugin SDK headers `mpc_vst2_abi.h` and `mpc_resources.h` (MIT).
 - **Google**: FlatBuffers headers (Apache-2.0).
-- **Fonts**: Titillium Web (SIL OFL 1.1, `art/fonts`) on the screen. The browser tiles (`art/tile*.png`) are drawn with Helvetica on macOS. The Helvetica font is not in this repository.
+- **Fonts**: the MPC draws the live text (knob names and values, the patch name, the status line) in its own Titillium Web. The words in the skin pictures (headings, help lines, captions, list options) and the browser tiles (`art/tile*.png`) are drawn with Helvetica on macOS, as in the blackdingus seqs. On Linux the build uses DejaVu Sans, so the pictures look a little different. The Helvetica font is not in this repository. Titillium Web (SIL OFL 1.1, `art/fonts`) measures the list titles.
 - The other libraries in `third_party/metamodule` (for example CMSIS-DSP, gcem, rapidyaml, ThorVG): each has its licence file next to its source.
 
 Each plugin folder has the licence texts of all these parts in `licenses/`.
@@ -42,6 +42,8 @@ metaMPC is not affiliated with or endorsed by 4ms Company, L'Cronx or inMusic (A
 - New name, vendor (blackdingus) and plugin IDs (`mtmd`, `mtfx`). Projects saved with Meta4MPCXXL do not load metaMPC.
 - Rogan RB-67 style knobs (no skirt) replace the Davies 1900H style knobs.
 - New browser tiles: the name in Helvetica and a band of stripes in the hub colours.
+- The look of the blackdingus seqs: a dark grey page, amber for the selected option, grey options, square boxes. The knobs keep their design and colours.
+- Lists open as a panel in the middle of the page: a title, an X and the options in columns of 8.
 - The factory patch Djembe4verb is removed. Its output goes above 0 dBFS.
 
 All changes are in `CHANGELOG.md` and in the git history.
@@ -91,10 +93,32 @@ The SETUP page has one row for each function:
 
 - **OUTPUT**: the Level knob (Q-Link bank 1), RESCAN and PANIC.
 - **MIDI TO PATCH INPUTS**: Off, Keys or Pads (see below).
-- **CV OUT**: Off, Notes + CC or CC only, and the CV Channel knob (Q-Link bank 2).
+- **CV OUT**: Off, Notes + CC, CC only or Direct (Direct: metaMPC only), and the CV Channel knob (Q-Link bank 2). In Direct mode the CV Channel knob is not shown.
 - **WI-FI RECEIVE**: Off or On, the address and the status.
 
 Under the rows, help lines tell where to put patches and show the Keys and Pads input maps.
+
+## CV OUT page (metaMPC only)
+
+The CV OUT page has the settings of the Direct CV mode. Direct CV sends the patch's hub Out 3-8 to the CV outputs of the MPC without MIDI.
+
+- **CV TRACK**: AUTO (the first CV track of the project) or a track number from 1 to 32. The box at its right shows the track that metaMPC uses (`TRACK 2`), `NO CV TRACK`, or `DIRECT IS OFF` when the SETUP CV OUT mode is not Direct. metaMPC examines the track list again each second.
+- One row for each CV jack (CV 1/5, CV 2/6, CV 3/7, CV 4/8), with two outputs in each row. For each output (CV 1 to CV 8):
+  - **Source**: OFF or the hub output OUT 3 to OUT 8. The default is OUT 3-8 on CV 1-6. CV 7 and CV 8 are OFF.
+  - **Map**: how the hub voltage becomes the jack voltage (0 to 5 V):
+    - *1:1*: 0 to 5 V give 0 to 5 V. Lower and higher voltages are clipped.
+    - *±5*: -5 to +5 V give 0 to 5 V.
+    - *0-10*: 0 to 10 V give 0 to 5 V.
+    - *±10*: -10 to +10 V give 0 to 5 V.
+- Q-Links: bank 1 turns the sources of CV 1-4, bank 2 the sources of CV 5-8.
+
+To use Direct CV:
+
+1. Install paramBridge 0.3.4 or later on the MPC (`/data/mpc-addins/paramBridge/`). metaMPC loads it.
+2. Add a CV track to the project (a project template with a CV track is easiest).
+3. On the SETUP page, set CV OUT to Direct.
+
+How it works: a CV track has the parameters "CV Out 1" to "CV Out 8". metaMPC sets them through paramBridge. The MPC writes the jacks once each 2.9 ms (128 samples at 44.1 kHz). metaMPC sends a value at most once each 2.9 ms for each output, and only when the value changed by 1 mV or more. An output that metaMPC does not drive (source OFF, another CV OUT mode, no patch) keeps its last value.
 
 ## MIDI, clock and CV
 
@@ -106,6 +130,7 @@ Under the rows, help lines tell where to put patches and show the Keys and Pads 
   - *Notes + CC*: Out 3 is the pitch and Out 4 the gate, as notes. Out 5-8 are CC 16-19.
   - *CC only*: Out 3-8 are CC 16-21.
   - Enable the port in the MPC's MIDI preferences. Then set a CV track to this port to drive the CV/Gate jacks.
+  - *Direct* (metaMPC only): Out 3-8 go to the CV outputs through a CV track and paramBridge, without MIDI. See "CV OUT page".
 - Out 1 and Out 2 are the plugin's stereo audio. A patch that uses only one of them plays it on the two sides.
 
 ## Build and test
