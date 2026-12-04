@@ -35,6 +35,7 @@ All texts that metapack shows. Edit any line. Placeholders are in `{braces}`. No
 | Marked to update | `→ update` | bold |
 | Marked to remove | `→ remove` | bold |
 | Hidden (only when hidden brands are shown) | `hidden` | grey |
+| Built into metaMPC (cannot be marked; Installed column: metaMPC's version, or `-`) | `built in` | grey |
 
 ### Details panel
 
@@ -51,6 +52,8 @@ Built from  {source commit, 7 characters}  (only when installed)
 
 For a brand that metapack cannot build, the last line is: `Cannot build: {reason from the overrides file}`
 
+For a brand built into metaMPC, the Source and Installed lines are replaced by: `Built into metaMPC: {version}, {n} modules` (without `{version},` where metaMPC has no version for it; only `Built into metaMPC` when offline).
+
 ### Footer
 
 `↑↓ move  space mark  enter apply  u updates  / filter  h hide  H hidden  c clean  r reconnect  ? help  q quit`
@@ -64,6 +67,7 @@ For a brand that metapack cannot build, the last line is: `Cannot build: {reason
 | Case | Text |
 |---|---|
 | Space on a brand that cannot build | `{brand} cannot be built: {reason}.` |
+| Space on a built-in brand | `{brand} is built into metaMPC.` |
 | `u` with no updates | `All installed packs are up to date.` |
 | `u` with updates | `{n} update(s) marked.` |
 | `h` | `{brand} is hidden. Press H to show hidden brands.` |

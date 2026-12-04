@@ -57,9 +57,10 @@ const (
 
 // row is one line of the list: a catalogue brand, or an installed pack that the catalogue does not list.
 type row struct {
-	slug  string
-	brand *catalog.Brand
-	inst  *mpc.Pack
+	slug    string
+	brand   *catalog.Brand
+	inst    *mpc.Pack
+	builtin bool // built into metaMPC (catalogue "builtin" section): shown grey, cannot be marked
 }
 
 // Model is the whole program state.
@@ -312,6 +313,13 @@ func (m *Model) rebuildRows() {
 		seen[strings.ToLower(b.Slug)] = true
 		rows = append(rows, r)
 	}
+	for i := range m.builtin {
+		b := &m.builtin[i]
+		if !seen[strings.ToLower(b.Slug)] {
+			seen[strings.ToLower(b.Slug)] = true
+			rows = append(rows, row{slug: b.Slug, brand: b, builtin: true})
+		}
+	}
 	for k, p := range m.installed {
 		if !seen[k] {
 			pp := p
@@ -346,6 +354,9 @@ func (m *Model) rebuildRows() {
 
 // state of a row, without marks: text and style name
 func (m *Model) rowState(r row) (string, string) {
+	if r.builtin {
+		return "built in", "grey"
+	}
 	if r.inst != nil {
 		switch {
 		case r.inst.Err != "":
@@ -381,7 +392,7 @@ func (m *Model) fits(p mpc.Pack) bool {
 }
 
 func (m *Model) excluded(r row) bool {
-	return r.inst == nil && r.brand != nil && m.ov.For(r.slug).Exclude
+	return !r.builtin && r.inst == nil && r.brand != nil && m.ov.For(r.slug).Exclude
 }
 
 // next mark for space

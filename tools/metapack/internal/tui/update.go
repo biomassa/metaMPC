@@ -319,6 +319,10 @@ func (m Model) mainKey(k tea.KeyMsg) (tea.Model, tea.Cmd) {
 	case " ":
 		if m.cursor < len(m.rows) {
 			r := m.rows[m.cursor]
+			if r.builtin {
+				m.setStatus(fmt.Sprintf("%s is built into metaMPC.", r.slug))
+				break
+			}
 			if m.excluded(r) {
 				m.setStatus(fmt.Sprintf("%s cannot be built: %s.", r.slug, m.ov.For(r.slug).Notes))
 				break

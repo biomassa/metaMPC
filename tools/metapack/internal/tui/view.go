@@ -147,6 +147,11 @@ func (m Model) mainView() string {
 		if r.inst != nil && r.inst.Version != "" {
 			inst = r.inst.Version
 		}
+		if r.builtin {
+			if v := m.mpcInfo.Builtin[r.slug].Version; m.connected && v != "" {
+				inst = v
+			}
+		}
 		if r.brand != nil {
 			cat = r.brand.Ver()
 		}
@@ -211,6 +216,18 @@ func (m Model) details() string {
 		fmt.Fprintf(&b, "Modules     %d\n", br.NumModules)
 		fmt.Fprintf(&b, "Licence     %s\n", br.License)
 		fmt.Fprintf(&b, "Author      %s\n", br.Author)
+		if r.builtin {
+			bi, ok := m.mpcInfo.Builtin[r.slug]
+			switch {
+			case !m.connected || !ok:
+				b.WriteString("Built into metaMPC\n")
+			case bi.Version != "":
+				fmt.Fprintf(&b, "Built into metaMPC: %s, %d modules\n", bi.Version, bi.Modules)
+			default:
+				fmt.Fprintf(&b, "Built into metaMPC: %d modules\n", bi.Modules)
+			}
+			return b.String()
+		}
 		tag := br.Tag()
 		if tag == "" {
 			tag = "the default branch"
