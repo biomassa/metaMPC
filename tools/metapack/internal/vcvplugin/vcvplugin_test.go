@@ -88,6 +88,11 @@ func TestForMPCKeepsLast(t *testing.T) {
 	if err == nil || dir != good {
 		t.Fatalf("bad after good: %q %v, want %q and an error", dir, err, good)
 	}
+	// no commit from the MPC: the last plugin that was built, with a note in the log
+	var said []string
+	if dir, err := ForMPC("", "", func(m string) { said = append(said, m) }); err != nil || dir != good || len(said) == 0 {
+		t.Fatalf("no commit: %q %v %q, want %q and a log line", dir, err, said, good)
+	}
 	os.Remove(filepath.Join(good, libName()))
 	if dir, _ := ForMPC("bad", "", nil); dir != "" {
 		t.Fatalf("an incomplete last build is used: %q", dir)

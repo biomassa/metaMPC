@@ -63,11 +63,12 @@ func (m *Model) rackWants() []rack.Want {
 
 type rackIndexMsg map[string]rack.Plugin
 type rackSyncMsg struct {
-	idx    map[string]rack.Plugin
-	res    rack.Result
-	err    error
-	vcvErr error // the metaMPC VCV plugin was not built
-	launch bool
+	idx     map[string]rack.Plugin
+	res     rack.Result
+	err     error
+	vcvErr  error  // the metaMPC VCV plugin was not built
+	vcvNote string // why the plugin was left out or an older one is used
+	launch  bool
 }
 type rackStartMsg struct{ err error }
 
@@ -99,7 +100,7 @@ func (m *Model) rackSyncCmd(launch bool) tea.Cmd {
 		d.launch = launch
 		if conn {
 			var own []string
-			dir, err := vcvplugin.ForMPC(commit, overrides.Token(), nil)
+			dir, err := vcvplugin.ForMPC(commit, overrides.Token(), func(m string) { d.vcvNote = m })
 			d.vcvErr = err
 			if dir != "" { // after a failed build: the last plugin that was built
 				own = append(own, dir)
@@ -125,6 +126,8 @@ func (m Model) onRackSync(d rackSyncMsg) (tea.Model, tea.Cmd) {
 		m.setStatus("The VCV profile was not updated: " + d.err.Error())
 	case d.vcvErr != nil:
 		m.setStatus("The metaMPC VCV plugin was not built: " + d.vcvErr.Error())
+	case d.vcvNote != "":
+		m.setStatus(d.vcvNote)
 	case d.res.Added+d.res.Removed > 0:
 		m.setStatus(fmt.Sprintf("VCV profile: %d added, %d removed.", d.res.Added, d.res.Removed))
 	}

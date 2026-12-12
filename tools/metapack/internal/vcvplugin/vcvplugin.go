@@ -276,19 +276,40 @@ func copyTree(src, dst string) error {
 
 // ForMPC is the metaMPC VCV plugin folder for the metaMPC on the MPC (its commit), built if needed, using metapack's
 // cache: vcvsrc/<commit>/vcv (the source), racksdk/ (the SDK), vcv/<commit>/metaMPC (the plugin), logs/vcv-metaMPC.log.
-// It returns "" and no error when that metaMPC has no VCV plugin. When the build fails it returns the error together
-// with the last plugin that was built (vcv/last), or "" if there is none, so that the profile keeps a Direct CV module.
+// It returns "" and no error when that metaMPC has no VCV plugin. When the build fails, or when the MPC reported no
+// commit, it returns the last plugin that was built (vcv/last), or "" if there is none, so that the profile keeps a
+// Direct CV module; a failed build also returns its error. log (may be nil) says why the plugin is left out or old.
 func ForMPC(commit, token string, log func(string)) (string, error) {
-	if commit == "" {
-		return "", nil
+	say := func(m string) {
+		if log != nil {
+			log(m)
+		}
 	}
 	out, err := cache.Sub("vcv")
 	if err != nil {
 		return "", err
 	}
+	if commit == "" {
+		l := last(out)
+		if l == "" {
+			say("The MPC reported no metaMPC commit and no metaMPC VCV plugin was built before: the profile has no Direct CV module")
+		} else {
+			say("The MPC reported no metaMPC commit: the last metaMPC VCV plugin that was built is used (" + l + ")")
+		}
+		return l, nil
+	}
 	plug, err := forMPC(commit, token, out, log)
 	if err != nil {
-		return last(out), err
+		l := last(out)
+		if l == "" {
+			say("The metaMPC VCV plugin was not built and none was built before: the profile has no Direct CV module")
+		} else {
+			say("The metaMPC VCV plugin was not built: the last one that was built is used (" + l + ")")
+		}
+		return l, err
+	}
+	if plug == "" {
+		say("The metaMPC on the MPC (" + commit + ") has no VCV plugin")
 	}
 	if plug != "" {
 		os.WriteFile(filepath.Join(out, lastFile), []byte(plug), 0o644)
