@@ -82,15 +82,24 @@ def draw_text(im, x, y, anchor, size, colour, text, path=SANS, room=None):
     im.alpha_composite(layer, (int(ox - (4 if anchor == "lm" else 0)), int(y - h // 2)))
 
 
-def caption(path, text, fill, ink):
+def fit_size(texts, w, h):
+    """The caption size at which every text of a selector fits a w x h button (user 2026-12-16: one size per row)."""
+    d = ImageDraw.Draw(Image.new("RGBA", (1, 1)))
+    size = min(h * 0.58, CAPTION_PX)
+    while any(d.textlength(t, font=font(SANS, size)) > (w - 16) * SS for t in texts) and size > 12:
+        size -= 1
+    return size
+
+
+def caption(path, text, fill, ink, size=None):
+    """size: the selector's common size (fit_size); None = fit this text alone (single buttons)."""
     im = Image.open(path).convert("RGBA")
     w, h = im.size
     plate = Image.new("RGBA", (w * SS, h * SS), (0, 0, 0, 0))
     d = ImageDraw.Draw(plate)
     d.rectangle((0, 0, w * SS - 1, h * SS - 1), fill=fill + (255,))
-    size = min(h * 0.58, CAPTION_PX)
-    while d.textlength(text, font=font(SANS, size)) > (w - 16) * SS and size > 12:
-        size -= 1
+    if size is None:
+        size = fit_size([text], w, h)
     d.text((w * SS // 2, h * SS // 2), text, font=font(SANS, size), fill=ink + (255,), anchor="mm")
     base = Image.new("RGBA", (w, h), im.getpixel((0, 0))[:3] + (255,))
     base.alpha_composite(plate.resize((w, h), Image.LANCZOS))
@@ -173,7 +182,9 @@ def main():
             i = int(m.group(2))
             if i < len(opts):
                 on = m.group(3) == "on"
-                caption(os.path.join(skin, f), opts[i].upper(), ON_C if on else OFF_C, DARK_C if on else INK)
+                w, h = Image.open(os.path.join(skin, f)).size
+                caption(os.path.join(skin, f), opts[i].upper(), ON_C if on else OFF_C, DARK_C if on else INK,
+                        fit_size([o.upper() for o in opts], w, h))   # one size for the whole row
                 segs += 1
             continue
         m = re.fullmatch(r"sh_btn_(.+?)_([A-Z0-9_]+)_(on|off)\.png", f)
@@ -213,8 +224,10 @@ def main():
             if i >= len(opts) or on_img in done:
                 continue
             done.add(on_img)
-            caption(os.path.join(skin, on_img), opts[i].upper(), ON_C, DARK_C)
-            caption(os.path.join(skin, off_img), opts[i].upper(), OFF_C, INK)
+            w, h = Image.open(os.path.join(skin, on_img)).size
+            sz = fit_size([o.upper() for o in opts], w, h)   # one size for the whole list
+            caption(os.path.join(skin, on_img), opts[i].upper(), ON_C, DARK_C, sz)
+            caption(os.path.join(skin, off_img), opts[i].upper(), OFF_C, INK, sz)
             pops += 1
     print("post_skin: %s; %d option, %d button and %d popup captions" % (", ".join(pages), segs, btns, pops))
 
