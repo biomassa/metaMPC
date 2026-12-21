@@ -14,7 +14,7 @@ A VCV MIDI module inside a patch receives MIDI from every metaMPC instance. 4ms'
 
 ## Missing modules
 
-A patch that uses modules from MetaModule plugins that are not built in (for example Bogaudio) loads without those modules. The status line shows this.
+A patch that uses modules from MetaModule plugins that are not built in (for example Bogaudio) loads without those modules, if no brand pack of that brand is installed or the pack does not fit. The status line shows this (for example `NEEDS PACK BOGAUDIO` or `N MODULES MISSING`). metaMPC FX does not load brand packs.
 
 ## Direct CV module: limits
 

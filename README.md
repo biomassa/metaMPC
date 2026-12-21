@@ -9,7 +9,7 @@
 ## Made for the MPC Gen2
 
 - metaMPC is for the Akai MPC **Gen2** standalone devices. These devices have a 64-bit ARM CPU (aarch64).
-- It is tested on the **MPC One G2** with MPC OS 3.10.1. It is not tested on the other Gen2 devices (MPC Live III, MPC XL, MPC Key 37 G2).
+- It is tested on the **MPC One G2** with MPC OS 3.11.0.12. It is not tested on the other Gen2 devices (MPC Live III, MPC XL, MPC Key 37 G2).
 - It is built with the official [MPC Plugin SDK](https://github.com/inmusic-software/mpc-plugin-builder-sdk) VST2 interface.
 - It does not run on the Akai Force or on Gen1 MPCs (32-bit ARM). For those, use [Meta4MPCXXL](https://github.com/sunskiefer/Meta4MPCXXL) by L'Cronx.
 - It does not run in MPC 3 Desktop.
@@ -59,7 +59,7 @@ The patch player is 4ms's own code: the code of their firmware and of their head
 
 ## Install
 
-1. On the MPC, open Preferences > Enhancements (Beta). Enable **Enable Enhancements** and **External Plugin Support**. You need MPC OS 3.10.1 or later.
+1. On the MPC, open Preferences > Enhancements (Beta). Enable **Enable Enhancements** and **External Plugin Support**. You need MPC OS 3.11.0.12.
 2. Copy the folders `blackdingus - VST - metaMPC` and `blackdingus - VST - metaMPC FX` into the `VST2 Plugins` folder of the MPC's internal storage. The SD card cannot load plugins.
 3. Restart the MPC.
 
@@ -118,7 +118,7 @@ The CV OUT page has the settings of the Direct CV mode. Direct CV sends the patc
 
 To use Direct CV:
 
-1. Install [paramBridge](https://github.com/biomassa/mpc-plugins/tree/main/paramBridge) 0.3.4 or later on the MPC (`/data/mpc-addins/paramBridge/`). metaMPC loads it.
+1. Install [paramBridge](https://github.com/biomassa/mpc-plugins/tree/main/paramBridge) 0.6.0 or later on the MPC (`/data/mpc-addins/paramBridge/`). metaMPC loads it.
 2. Add a CV track to the project (a project template with a CV track is easiest).
 3. On the SETUP page, set CV OUT to Direct.
 

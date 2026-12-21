@@ -19,7 +19,7 @@ metapack is tested on macOS. It is not tested on Linux yet.
 
 ### On the MPC
 
-- An MPC Gen2 (MPC One G2, MPC Live III, MPC XL, MPC Key 37 G2) with MPC OS 3.10.1 or later.
+- An MPC Gen2 (MPC One G2, MPC Live III, MPC XL, MPC Key 37 G2) with MPC OS 3.11.0.12.
 - metaMPC installed, a version with brand packs (it has `kit.json`).
 - The MPC on the same network as the computer.
 - Developer mode on. Developer mode starts the MPC's SSH server: Preferences → Info, tap the version value 3 times, the serial number value 2 times, the firmware version 1 time.
@@ -112,7 +112,7 @@ Push `?` for all keys.
 
 `metapack rack` keeps a separate VCV Rack 2 user folder (the profile) with only the brands that metaMPC can play. A patch that you make there plays on metaMPC. Your normal VCV Rack folder does not change. metapack copies its settings once, without your VCV login.
 
-The profile also has the VCV plugin "metaMPC" with the Direct CV module. metapack builds it from the metaMPC source at the version that is on the MPC, so the module always agrees with it. If the build fails, the profile keeps the plugin that metapack built last.
+The profile also has the VCV plugin "metaMPC" with the Direct CV module. metapack builds it from the metaMPC source at the version that is on the MPC, so the module always agrees with it. If the build fails, or if the MPC reports no metaMPC commit, the profile keeps the plugin that metapack built last. The status line tells why.
 
 | | macOS | Linux |
 |---|---|---|

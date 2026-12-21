@@ -9,6 +9,8 @@ The history before 0.1.0 is the history of Meta4MPCXXL by L'Cronx. It is in the 
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-21
+
 ### Added
 
 - Brand packs (metaMPC only): metaMPC loads more module brands from `/storage/metaMPC/packs/<Brand>/` (`<Brand>.so` and `pack.json`). It reads each `pack.json` when the MPC app starts. It loads a pack only when a patch uses one of its modules. A loaded pack stays in memory until the MPC app stops.
@@ -27,7 +29,7 @@ The history before 0.1.0 is the history of Meta4MPCXXL by L'Cronx. It is in the 
 - The VST2 layer (`src/sdk_vst.cc`) supports popup lists. A pick closes the list. A project restore closes all lists.
 - `tools/fx_variant.py`: makes the parameter list and the layout of metaMPC FX from those of metaMPC. `build_sdk.sh` runs it.
 - VCV Rack plugin "metaMPC" 2.0.0 (`vcv/`), with the module Direct CV (metaMPC only). In Direct mode, In 1-8 go to CV 1-8 through the Map of each output. An output with no cable uses its Source. The lights are green for +, red for −. The module has no MetaModule version.
-- `tools/metapack`: `metapack rack` builds the metaMPC VCV plugin from `vcv/`, at the commit of the metaMPC on the MPC, and adds it to the profile. It builds again only when that commit changes. It uses the VCV Rack SDK 2.6.6, make and the computer's C++ compiler. If the build fails, the profile keeps the plugin that was built last. `doctor` also checks make and c++.
+- `tools/metapack`: `metapack rack` builds the metaMPC VCV plugin from `vcv/`, at the commit of the metaMPC on the MPC, and adds it to the profile. It builds again only when that commit changes. It uses the VCV Rack SDK 2.6.6, make and the computer's C++ compiler. If the build fails, or if the MPC reports no metaMPC commit, the profile keeps the plugin that was built last. The status line of metapack tells why. `doctor` also checks make and c++.
 - Offline test `test/test_direct_module.cc`: a patch with Direct CV through the whole engine, against the fake paramBridge.
 
 ### Changed
@@ -37,6 +39,7 @@ The history before 0.1.0 is the history of Meta4MPCXXL by L'Cronx. It is in the 
 - The lists of the CV OUT page (CV TRACK, CV 1-8 source) open as a panel in the middle of the page, as in the seqs: a title (`CV TRACK`, `CV 1 SOURCE` to `CV 8 SOURCE`), an X, and the options in columns of 8. A pick, the X or a tap outside the panel closes it. The Q-Link frame is hidden while a panel is open. A one-column panel is as wide as its title.
 - The SETUP page of metaMPC and metaMPC FX has one row for each function: OUTPUT, MIDI TO PATCH INPUTS, CV OUT, WI-FI RECEIVE. The text is smaller: row headings 26 px, option and button captions 28 px, help lines 24 px. The Level and CV Channel knobs are smaller and show their name and value at their right. Level is on Q-Link bank 1, CV Channel on bank 2.
 - The pages of metaMPC and metaMPC FX do not show the plugin name.
+- All option captions of one row, and all options of one list panel, have the same text size: the largest size (28 px or less) at which all of them fit. Before, each caption had its own size.
 - The status line does not show Direct CV (`metaMPC:DirectCV`) and VCV Scope (`Fundamental:Scope`) as missing modules. `N MODULES` does not count them.
 - metaMPC does not load VCV Scope (`Fundamental:Scope`), even when a brand pack has it. It has no page and uses no CPU.
 - The status line in Direct mode shows `CV TRACK n`, `CV: NO CV TRACK` or `CV: NO PARAMBRIDGE`.
@@ -46,6 +49,10 @@ The history before 0.1.0 is the history of Meta4MPCXXL by L'Cronx. It is in the 
 - The SETUP help lines show the Keys and Pads input maps. The CV Out help line is removed.
 - The pack ABI number is in `kit/kit.json`. The build stops if the 4ms commit in `kit/kit.json` is not the vendored commit.
 - The Gen2 engine is compiled with default symbol visibility. metampc.so exports the 4ms plugin API, has the soname `metampc.so` and is linked with `-Bsymbolic`. metaMPC FX still exports only `VSTPluginMain`. CPU on the MPC One G2 is the same as 0.1.0 within the measurement noise.
+
+### Removed
+
+- `TESTING.md` is not in the repository. The README does not refer to it.
 
 ### Fixed
 
